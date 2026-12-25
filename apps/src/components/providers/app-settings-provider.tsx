@@ -4,7 +4,7 @@ import * as React from "react"
 import {
   DEFAULT_APP_SETTINGS,
   type NormalizedAppSettings,
-} from "@/lib/dal/settings"
+} from "@/lib/settings-defaults"
 import type { FontSizeSetting, JapaneseFontSetting } from "@/schemas/settings"
 
 interface AppSettingsContextValue {

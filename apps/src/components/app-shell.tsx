@@ -10,12 +10,13 @@ import { CreateFolderModal } from "@/components/modals/create-folder-modal"
 import { CreateSetModal } from "@/components/modals/create-set-modal"
 import { CreateTagModal } from "@/components/modals/create-tag-modal"
 import { ShortcutsCheatsheetModal } from "@/components/modals/shortcuts-cheatsheet-modal"
+import { KanjiTranslatorFab } from "@/components/translator/kanji-translator-fab"
 import { useAppSettings } from "@/components/providers/app-settings-provider"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import {
   EMPTY_SIDEBAR_BADGES,
   type SidebarBadgeCounts,
-} from "@/lib/dal/navigation"
+} from "@/lib/navigation-constants"
 import { isEditableTarget } from "@/lib/keyboard"
 
 /** Tên sự kiện toàn cục để kích hoạt công cụ tra từ điển nổi (`Alt+J`). */
@@ -218,6 +219,8 @@ export function AppShell({
           window.dispatchEvent(new CustomEvent("refresh-tags"))
         }}
       />
+
+      {!isTranslatorHiddenRoute && <KanjiTranslatorFab />}
     </div>
   )
 }

@@ -1,0 +1,292 @@
+"use server"
+
+import { type ActionResult, zodFailure } from "@/lib/action-result"
+import { dedupeNonEmptyKanjiIds } from "@/lib/kanji/learn/bulk-learned"
+import {
+  type CompoundInlineEditInput,
+  type KanjiInlineEditInput,
+  validateCompoundInlineEdit,
+  validateKanjiInlineEdit,
+} from "@/lib/kanji/learn/inline-edit-schema"
+import type {
+  LearnCompoundItem,
+  LearnSimilarKanjiItem,
+} from "@/lib/kanji/learn/types"
+import {
+  setKanjiGroupLearnedSchema,
+  toggleKanjiLearnedSchema,
+} from "@/lib/kanji/schemas"
+import { prisma } from "@/lib/prisma"
+import { revalidateAfterLearnMutation } from "@/lib/revalidate"
+
+export interface UpdatedKanjiInlineData {
+  id: string
+  character: string
+  hanViet: string
+  meaningVi: string
+  mnemonic: string
+  similarKanjis: LearnSimilarKanjiItem[]
+}
+
+function toFieldErrors<F extends string>(
+  errors?: Partial<Record<F, string>>
+): Record<string, string[]> | undefined {
+  if (!errors) return undefined
+  const mapped: Record<string, string[]> = {}
+  for (const [key, value] of Object.entries(errors)) {
+    if (typeof value === "string" && value.length > 0) {
+      mapped[key] = [value]
+    }
+  }
+  return Object.keys(mapped).length > 0 ? mapped : undefined
+}
+
+export async function toggleKanjiLearned(
+  kanjiId: string,
+  isLearned: boolean
+): Promise<ActionResult<{ kanjiId: string; isLearned: boolean }>> {
+  const parsed = toggleKanjiLearnedSchema.safeParse({ kanjiId, isLearned })
+  if (!parsed.success) {
+    return zodFailure(parsed.error)
+  }
+
+  try {
+    const updated = await prisma.kanji.update({
+      where: { id: parsed.data.kanjiId },
+      data: { isLearned: parsed.data.isLearned },
+      select: { id: true, isLearned: true },
+    })
+
+    revalidateAfterLearnMutation()
+
+    return {
+      ok: true,
+      data: {
+        kanjiId: updated.id,
+        isLearned: updated.isLearned,
+      },
+    }
+  } catch {
+    return {
+      ok: false,
+      error: "Không thể cập nhật trạng thái đã học trong cơ sở dữ liệu.",
+    }
+  }
+}
+
+export async function setKanjiGroupLearned(
+  kanjiIds: string[],
+  isLearned: boolean
+): Promise<
+  ActionResult<{ kanjiIds: string[]; isLearned: boolean; updatedCount: number }>
+> {
+  const parsed = setKanjiGroupLearnedSchema.safeParse({ kanjiIds, isLearned })
+  if (!parsed.success) {
+    return zodFailure(parsed.error)
+  }
+
+  const uniqueIds = dedupeNonEmptyKanjiIds(parsed.data.kanjiIds)
+  if (uniqueIds.length === 0) {
+    return {
+      ok: false,
+      error: "Danh sách chữ Hán cần cập nhật đang trống.",
+    }
+  }
+
+  try {
+    const result = await prisma.kanji.updateMany({
+      where: { id: { in: uniqueIds } },
+      data: { isLearned: parsed.data.isLearned },
+    })
+
+    if (result.count === 0) {
+      return {
+        ok: false,
+        error: "Không tìm thấy chữ Hán phù hợp để cập nhật trạng thái học.",
+      }
+    }
+
+    revalidateAfterLearnMutation()
+
+    return {
+      ok: true,
+      data: {
+        kanjiIds: uniqueIds,
+        isLearned: parsed.data.isLearned,
+        updatedCount: result.count,
+      },
+    }
+  } catch {
+    return {
+      ok: false,
+      error:
+        "Không thể cập nhật trạng thái đã học hàng loạt trong cơ sở dữ liệu.",
+    }
+  }
+}
+
+export async function updateKanjiInline(
+  input: KanjiInlineEditInput
+): Promise<ActionResult<{ kanji: UpdatedKanjiInlineData }>> {
+  const initialValidation = validateKanjiInlineEdit(input)
+  if (!initialValidation.ok) {
+    return {
+      ok: false,
+      error: initialValidation.error,
+      fieldErrors: toFieldErrors(initialValidation.fieldErrors),
+    }
+  }
+
+  try {
+    const existing = await prisma.kanji.findUnique({
+      where: { id: initialValidation.data.kanjiId },
+      select: { id: true, character: true },
+    })
+
+    if (!existing) {
+      return {
+        ok: false,
+        error: "Không tìm thấy chữ Hán cần cập nhật trong kho.",
+      }
+    }
+
+    const verified = validateKanjiInlineEdit({
+      ...input,
+      kanjiId: existing.id,
+      character: existing.character,
+    })
+
+    if (!verified.ok) {
+      return {
+        ok: false,
+        error: verified.error,
+        fieldErrors: toFieldErrors(verified.fieldErrors),
+      }
+    }
+
+    const updated = await prisma.kanji.update({
+      where: { id: existing.id },
+      data: {
+        hanViet: verified.data.hanViet,
+        meaningVi: verified.data.meaningVi,
+        mnemonic: verified.data.mnemonic,
+        similarKanjis: verified.data.similarKanjis,
+      },
+      select: {
+        id: true,
+        character: true,
+        hanViet: true,
+        meaningVi: true,
+        mnemonic: true,
+        similarKanjis: true,
+      },
+    })
+
+    const matchedSimilar =
+      updated.similarKanjis.length > 0
+        ? await prisma.kanji.findMany({
+            where: { character: { in: updated.similarKanjis } },
+            select: {
+              id: true,
+              character: true,
+              hanViet: true,
+              meaningVi: true,
+            },
+          })
+        : []
+
+    const similarByChar = new Map(
+      matchedSimilar.map((item) => [item.character, item])
+    )
+    const resolvedSimilar: LearnSimilarKanjiItem[] = updated.similarKanjis.map(
+      (ch) => {
+        const match = similarByChar.get(ch)
+        return {
+          character: ch,
+          existsInDb: Boolean(match),
+          id: match?.id ?? null,
+          hanViet: match ? match.hanViet.toUpperCase() : null,
+          meaningVi: match?.meaningVi ?? null,
+        }
+      }
+    )
+
+    revalidateAfterLearnMutation()
+
+    return {
+      ok: true,
+      data: {
+        kanji: {
+          id: updated.id,
+          character: updated.character,
+          hanViet: updated.hanViet.toUpperCase(),
+          meaningVi: updated.meaningVi,
+          mnemonic: updated.mnemonic,
+          similarKanjis: resolvedSimilar,
+        },
+      },
+    }
+  } catch {
+    return {
+      ok: false,
+      error: "Không thể lưu chỉnh sửa chữ Hán vào cơ sở dữ liệu.",
+    }
+  }
+}
+
+export async function updateCompoundInline(
+  input: CompoundInlineEditInput
+): Promise<ActionResult<{ compound: LearnCompoundItem }>> {
+  const parsed = validateCompoundInlineEdit(input)
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: parsed.error,
+      fieldErrors: toFieldErrors(parsed.fieldErrors),
+    }
+  }
+
+  try {
+    const existing = await prisma.compound.findUnique({
+      where: { id: parsed.data.compoundId },
+      select: { id: true },
+    })
+
+    if (!existing) {
+      return {
+        ok: false,
+        error: "Không tìm thấy từ ghép cần cập nhật trong kho.",
+      }
+    }
+
+    const updated = await prisma.compound.update({
+      where: { id: existing.id },
+      data: {
+        hanViet: parsed.data.hanViet,
+        meaningVi: parsed.data.meaningVi,
+        note: parsed.data.note,
+      },
+      select: {
+        id: true,
+        word: true,
+        hanViet: true,
+        meaningVi: true,
+        note: true,
+      },
+    })
+
+    revalidateAfterLearnMutation()
+
+    return {
+      ok: true,
+      data: {
+        compound: updated,
+      },
+    }
+  } catch {
+    return {
+      ok: false,
+      error: "Không thể lưu chỉnh sửa từ ghép vào cơ sở dữ liệu.",
+    }
+  }
+}

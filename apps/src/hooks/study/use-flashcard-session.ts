@@ -14,11 +14,8 @@ import {
   startStudySessionAction,
   endStudySessionAction,
 } from "@/actions/study"
-import {
-  previewIntervals,
-  type SrsGrade,
-  type SrsReviewSnapshot,
-} from "@/lib/srs"
+import { previewIntervals, type SrsGrade } from "@/lib/srs/sm2"
+import type { SrsReviewSnapshot } from "@/lib/srs/service"
 import {
   parseStudySessionParams,
   resolveStudyExitHref,

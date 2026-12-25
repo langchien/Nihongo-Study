@@ -146,32 +146,32 @@
 
 > *Lưu ý: Toàn bộ Phase 3 có thể thực hiện **song song** với Phase 2 sau khi Phase 1 hoàn tất.*
 
-- [ ] **P3-01** — **Port lõi `ScopePicker` dùng chung & Quản lý Cây thư mục Bài học 4 cấp (`lesson-folders`)**
+- [x] **P3-01** — **Port lõi `ScopePicker` dùng chung & Quản lý Cây thư mục Bài học 4 cấp (`lesson-folders`)**
   - **Chi tiết:** Chuyển `lib/lesson-folders/*`, `lib/quiz/scope.ts` và `features/scope/*` sang `src/lib/kanji/lesson-folders/`, `src/components/kanji/scope/` và `src/actions/kanji/lesson-folders.ts`. Kiểm tra tương thích Base UI `Select`/`Collapsible`/`Checkbox` với `src/components/ui/`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (10–12 file) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** Tạo/đổi tên/di chuyển/sắp xếp/tự gom JLPT/xóa thư mục đẩy bài lên cha chạy sạch, chống trùng tên 2 lớp.
 
-- [ ] **P3-02** — **Port màn hình Học chữ mới (`/kanji`) + `KanjiStrokePlayer` (KanjiVG) + Sửa nhanh Inline**
+- [x] **P3-02** — **Port màn hình Học chữ mới (`/kanji`) + `KanjiStrokePlayer` (KanjiVG) + Sửa nhanh Inline**
   - **Chi tiết:** Chuyển toàn bộ `features/learn/*`, `lib/learn/*`, `lib/kanjivg/*`, `components/kanji-stroke-player.tsx` sang `/kanji`. Giữ trọn vẹn 3 tab Bài học / Bộ thủ gốc & biến thể / Chủ đề, tìm kiếm bỏ dấu tiếng Việt, lưới 4 cột, Hán Việt Recall Dialog, đánh dấu đã học đơn & hàng loạt có Hoàn tác, sửa nhanh inline cấm Kana, nhảy chữ dễ nhầm.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (20–25 file) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** `/kanji` hiển thị đầy đủ nét viết KanjiVG, chuyển tab/nhóm mượt, `check:rules` pass 100%.
 
-- [ ] **P3-03** — **Port màn hình In phiếu luyện tập A4 / Xuất PDF (`/kanji/print`)**
+- [x] **P3-03** — **Port màn hình In phiếu luyện tập A4 / Xuất PDF (`/kanji/print`)**
   - **Chi tiết:** Chuyển `app/learn/print/page.tsx`, `lib/learn/print-data.ts`, `features/learn/kanji-print-sheet.tsx`, `print-controls.tsx` sang `/kanji/print`. Đọc SVG trực tiếp trên server từ `apps/public/kanjivg/`, cập nhật liên kết quay lại `/kanji?tab=...&group=...`.
   - **Độ khó:** `L1 - Thấp` | **Tài nguyên:** Nhẹ (5–6 file, logic độc lập) | **Model khuyến nghị:** `Flash`
   - **Hoàn thành khi:** Mở `/kanji/print` khi Dark Mode vẫn hiển thị nền trắng mực đen, mỗi chữ đúng 1 trang A4 có số nét.
 
-- [ ] **P3-04** — **Port & mở rộng Flashcard Kanji SM-2 (`/kanji/flashcards`) tích hợp tùy chọn của `/review`**
+- [x] **P3-04** — **Port & mở rộng Flashcard Kanji SM-2 (`/kanji/flashcards`) tích hợp tùy chọn của `/review`**
   - **Chi tiết:** Chuyển `features/flashcards/*` sang `/kanji/flashcards`. Nối `loadFlashcardDeck`, `gradeFlashcard`, `undoFlashcardGrade` vào lõi `SrsProgress` (`KANJI`/`COMPOUND`) + `recordSrsReviewTx` (tự động ghi `DailyStats.kanjiStudied`, Streak, `MistakeBank` và lưu `StudySession` `KanjiFlashcard`). Bổ sung bộ lọc loại thẻ **`Tất cả | Chỉ chữ Hán | Chỉ từ ghép`** (gộp từ `/review` đã bỏ) cùng 2 chế độ `Đến hạn (SRS)` và `Tất cả (Ôn tự do)`.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (15–20 file + nối vào lõi SRS/Stats mới) | **Model khuyến nghị:** `Neon High`
   - **Hoàn thành khi:** Lật thẻ, chấm 1–4, Re-queue, Undo `Z`, lọc loại thẻ hoạt động chuẩn và cộng ngay vào Dashboard/Calendar/Heatmap.
 
-- [ ] **P3-05** — **Port & mở rộng Trắc nghiệm Kanji (`/kanji/quiz`) — 6 dạng tự sinh + Gemini Quiz + Công tắc `Chỉ chữ đã học`**
+- [x] **P3-05** — **Port & mở rộng Trắc nghiệm Kanji (`/kanji/quiz`) — 6 dạng tự sinh + Gemini Quiz + Công tắc `Chỉ chữ đã học`**
   - **Chi tiết:** Chuyển `features/quiz/*` (6 generators, `MatchingQuestionCard`, `GeminiQuizPanel`, `QuizPlayer`, Luyện vô hạn) sang `/kanji/quiz`. Bổ sung công tắc **`Chỉ chữ đã học`** và cây chọn nhiều bài (gộp nốt phần còn lại của `/review`). Đấu nối ghi lỗi vào `MistakeBank` hợp nhất và lưu `StudySession` (`KanjiQuiz` / `GeminiQuiz`) + `DailyStats` (`timeSpent`, `kanjiStudied`) + Streak khi kết thúc phiên.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (20–25 file) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** Đủ 6 dạng câu hỏi, Nối cặp 4×4, Luyện vô hạn, Bộ đề Gemini và query params `?source=...` hoạt động hoàn hảo.
 
-- [ ] **P3-06** — **Port & mở rộng Công cụ Tra từ điển Nhật nổi (`KanjiTranslatorFab` `Alt+J` + `/api/japanese-lookup`)**
+- [x] **P3-06** — **Port & mở rộng Công cụ Tra từ điển Nhật nổi (`KanjiTranslatorFab` `Alt+J` + `/api/japanese-lookup`)**
   - **Chi tiết:** Chuyển `features/translator/*`, `lib/japanese-lookup*.ts`, `lib/rate-limit.ts`, `app/api/japanese-lookup/route.ts`. Mở rộng truy vấn DB local tìm đồng thời trong `Compound`, `Kanji` **và `Card` từ vựng** (hiển thị badge bộ thẻ chứa từ đó). Cập nhật danh sách route tự ẩn FAB: `/study/*`, `/kanji/flashcards`, `/kanji/quiz`, `/kanji/print`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (8–10 file) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** Bôi đen chữ + `Alt+J` trả kết quả cả 3 bảng local + API ngoài, công tắc âm đọc Nhật mặc định tắt.

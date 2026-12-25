@@ -39,7 +39,7 @@ import {
 import {
   EMPTY_SIDEBAR_BADGES,
   type SidebarBadgeCounts,
-} from "@/lib/dal/navigation"
+} from "@/lib/navigation-constants"
 
 interface SidebarLinkItem {
   title: string

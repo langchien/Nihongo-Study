@@ -1,6 +1,5 @@
 "use server"
 
-import { getCurrentUser } from "@/lib/auth"
 import { globalSearch, type SearchResults } from "@/lib/dal/search"
 
 export type SearchActionResult =
@@ -15,12 +14,7 @@ export async function globalSearchAction(
   limit: number = 10
 ): Promise<SearchActionResult> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const results = await globalSearch(user.id, query, limit)
+    const results = await globalSearch(query, limit)
     return { success: true, data: results }
   } catch (error) {
     console.error("❌ Lỗi globalSearchAction:", error)

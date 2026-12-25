@@ -42,7 +42,6 @@ export interface SearchResults {
  * Tìm kiếm toàn cục trên bộ thẻ, thẻ học, thư mục và nhãn
  */
 export async function globalSearch(
-  userId: string,
   query: string,
   limit: number = 10
 ): Promise<SearchResults> {
@@ -67,7 +66,6 @@ export async function globalSearch(
     // 1. Tìm trong StudySets
     prisma.studySet.findMany({
       where: {
-        userId,
         OR: [
           { name: { contains: q, mode: "insensitive" } },
           { description: { contains: q, mode: "insensitive" } },
@@ -90,9 +88,6 @@ export async function globalSearch(
     // 2. Tìm trong Cards
     prisma.card.findMany({
       where: {
-        studySet: {
-          userId,
-        },
         OR: [
           { term: { contains: q, mode: "insensitive" } },
           { reading: { contains: q, mode: "insensitive" } },
@@ -100,9 +95,6 @@ export async function globalSearch(
           { example: { contains: q, mode: "insensitive" } },
           { exampleTranslation: { contains: q, mode: "insensitive" } },
           { note: { contains: q, mode: "insensitive" } },
-          { onReading: { contains: q, mode: "insensitive" } },
-          { kunReading: { contains: q, mode: "insensitive" } },
-          { compounds: { contains: q, mode: "insensitive" } },
         ],
       },
       take,
@@ -127,7 +119,6 @@ export async function globalSearch(
     // 3. Tìm trong Folders
     prisma.folder.findMany({
       where: {
-        userId,
         OR: [
           { name: { contains: q, mode: "insensitive" } },
           { description: { contains: q, mode: "insensitive" } },
@@ -148,7 +139,6 @@ export async function globalSearch(
     // 4. Tìm trong Tags
     prisma.tag.findMany({
       where: {
-        userId,
         name: { contains: q, mode: "insensitive" },
       },
       take,

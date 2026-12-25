@@ -3,54 +3,21 @@ import type { AppSettings, Prisma, PrismaClient } from "@/generated/prisma/clien
 import { Prisma as PrismaNamespace } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
 import {
+  DEFAULT_APP_SETTINGS,
+  type NormalizedAppSettings,
+} from "@/lib/settings-defaults"
+import {
   APP_SETTINGS_ID,
   normalizeFontSize,
   normalizeJapaneseFont,
   normalizeThemeMode,
-  type FontSizeSetting,
-  type JapaneseFontSetting,
-  type ThemeMode,
   type UpdateAppSettingsInput,
   type UpdateDailyGoalInput,
 } from "@/schemas/settings"
 
+export { DEFAULT_APP_SETTINGS, type NormalizedAppSettings }
+
 export type AppSettingsDb = Pick<PrismaClient, "appSettings">
-
-export interface NormalizedAppSettings {
-  id: string
-  theme: ThemeMode
-  fontSize: FontSizeSetting
-  japaneseFont: JapaneseFontSetting
-  dailyCardTarget: number
-  dailyTimeTarget: number
-  currentStreak: number
-  longestStreak: number
-  lastStudyDate: string | null
-  autoPlayAudio: boolean
-  ttsRate: number
-  ttsVoice: string
-  keyboardShortcuts: boolean
-  requeueHardEnabled: boolean
-  customShortcuts: Record<string, string> | null
-}
-
-export const DEFAULT_APP_SETTINGS: NormalizedAppSettings = {
-  id: APP_SETTINGS_ID,
-  theme: "system",
-  fontSize: "md",
-  japaneseFont: "noto",
-  dailyCardTarget: 20,
-  dailyTimeTarget: 15,
-  currentStreak: 0,
-  longestStreak: 0,
-  lastStudyDate: null,
-  autoPlayAudio: true,
-  ttsRate: 1.0,
-  ttsVoice: "",
-  keyboardShortcuts: true,
-  requeueHardEnabled: true,
-  customShortcuts: null,
-}
 
 function parseCustomShortcuts(
   raw: Prisma.JsonValue | null | undefined
