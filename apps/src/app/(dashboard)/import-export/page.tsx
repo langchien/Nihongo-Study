@@ -1,122 +1,77 @@
-"use client"
+import type { Metadata } from "next"
+import { UploadCloud } from "lucide-react"
 
-import * as React from "react"
-import { useRouter } from "next/navigation"
+import { Badge } from "@/components/ui/badge"
 import {
-  UploadCloud,
-  FileText,
-  FileSpreadsheet,
-  PackageOpen,
-  Code,
-  RotateCcw,
-} from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useFoldersTree } from "@/hooks/import-export/use-folders-tree"
-import { useExportSets } from "@/hooks/import-export/use-export-sets"
-import { ImportAnkiTab } from "@/components/import-export/import-anki-tab"
-import { ImportCsvTab } from "@/components/import-export/import-csv-tab"
-import { ImportTextTab } from "@/components/import-export/import-text-tab"
-import { ImportJsonTab } from "@/components/import-export/import-json-tab"
-import { BackupRestoreTab } from "@/components/import-export/backup-restore-tab"
+  IMPORT_EXPORT_TABS,
+  ImportExportWorkspace,
+  type ImportExportTab,
+} from "@/components/import-export/import-export-workspace"
+import { getBackupOverviewCounts } from "@/lib/backup/service"
+import importContract from "@/lib/import/03-import-contract.json"
+import { getLessonFolders } from "@/lib/kanji/lesson-folders/queries"
 
-export default function ImportExportPage() {
-  const router = useRouter()
-  const [activeTab, setActiveTab] = React.useState("anki")
-  const { flattenedFolders, refreshFolders } = useFoldersTree()
-  const { userSets, loadingSets, loadUserSets } = useExportSets()
+export const dynamic = "force-dynamic"
 
-  const handleImportSuccess = React.useCallback(
-    (setId?: string) => {
-      refreshFolders()
-      loadUserSets()
-      if (setId) {
-        router.push(`/sets/${setId}`)
-      }
-    },
-    [refreshFolders, loadUserSets, router]
-  )
+export const metadata: Metadata = {
+  title: "Nhập & Xuất Dữ Liệu",
+  description:
+    "Trung tâm nhập bài học Kanji AI, Bộ đề Quiz Gemini, CSV/TSV/Văn bản/JSON Từ vựng và Sao lưu / Khôi phục hợp nhất v3 (22 bảng).",
+}
 
-  const handleRestoreSuccess = React.useCallback(() => {
-    refreshFolders()
-    loadUserSets()
-  }, [refreshFolders, loadUserSets])
+const sampleLessonJson = JSON.stringify(importContract, null, 2)
+
+function resolveInitialTab(rawTab: string | string[] | undefined): ImportExportTab {
+  const value = Array.isArray(rawTab) ? rawTab[0] : rawTab
+  if (
+    value &&
+    (IMPORT_EXPORT_TABS as readonly string[]).includes(value)
+  ) {
+    return value as ImportExportTab
+  }
+  return "kanji-lesson"
+}
+
+export default async function ImportExportPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [params, backupCounts, lessonFolders] = await Promise.all([
+    searchParams,
+    getBackupOverviewCounts(),
+    getLessonFolders(),
+  ])
+
+  const initialTab = resolveInitialTab(params.tab)
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <div className="from-primary/20 to-primary/5 text-primary flex size-9 items-center justify-center rounded-xl bg-gradient-to-br">
-            <UploadCloud className="size-5" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-xl">
+              <UploadCloud className="size-5" />
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Nhập &amp; Xuất Dữ Liệu
+            </h1>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Nhập & Xuất Dữ Liệu
-          </h1>
+          <p className="text-muted-foreground text-sm">
+            Nhập bài học Kanji AI, Bộ đề Quiz Gemini, Từ vựng
+            (CSV/TSV/Text/JSON) hoặc Sao lưu &amp; Khôi phục hợp nhất v3 tương
+            thích ngược Learn-Kanji v1/v2 &amp; NihoMemo.
+          </p>
         </div>
-        <p className="text-muted-foreground text-sm">
-          Nhập bộ thẻ từ Anki (.apkg), CSV/TSV, văn bản Quizlet, JSON hoặc sao
-          lưu & khôi phục toàn diện dữ liệu học tập.
-        </p>
+        <Badge variant="secondary">6 Tabs · Zod · Backup v3</Badge>
       </div>
 
-      {/* Main Tabs Container */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid h-11 w-full grid-cols-2 md:grid-cols-5">
-          <TabsTrigger value="anki" className="gap-2 text-xs font-medium">
-            <PackageOpen className="size-4" />
-            <span>Anki (.apkg)</span>
-          </TabsTrigger>
-          <TabsTrigger value="csv" className="gap-2 text-xs font-medium">
-            <FileSpreadsheet className="size-4" />
-            <span>CSV / TSV</span>
-          </TabsTrigger>
-          <TabsTrigger value="text" className="gap-2 text-xs font-medium">
-            <FileText className="size-4" />
-            <span>Văn bản thô</span>
-          </TabsTrigger>
-          <TabsTrigger value="json" className="gap-2 text-xs font-medium">
-            <Code className="size-4" />
-            <span>JSON</span>
-          </TabsTrigger>
-          <TabsTrigger value="backup" className="gap-2 text-xs font-medium">
-            <RotateCcw className="size-4" />
-            <span>Sao lưu & Khôi phục</span>
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="anki" className="mt-4">
-          <ImportAnkiTab
-            folders={flattenedFolders}
-            onSuccess={handleImportSuccess}
-          />
-        </TabsContent>
-
-        <TabsContent value="csv" className="mt-4">
-          <ImportCsvTab
-            folders={flattenedFolders}
-            onSuccess={handleImportSuccess}
-          />
-        </TabsContent>
-
-        <TabsContent value="text" className="mt-4">
-          <ImportTextTab
-            folders={flattenedFolders}
-            onSuccess={handleImportSuccess}
-          />
-        </TabsContent>
-
-        <TabsContent value="json" className="mt-4">
-          <ImportJsonTab onSuccess={handleImportSuccess} />
-        </TabsContent>
-
-        <TabsContent value="backup" className="mt-4">
-          <BackupRestoreTab
-            userSets={userSets}
-            loadingSets={loadingSets}
-            onRestoreSuccess={handleRestoreSuccess}
-          />
-        </TabsContent>
-      </Tabs>
+      <ImportExportWorkspace
+        initialTab={initialTab}
+        sampleLessonJson={sampleLessonJson}
+        backupCounts={backupCounts}
+        lessonFolders={lessonFolders}
+      />
     </div>
   )
 }

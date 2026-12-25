@@ -41,11 +41,15 @@ export function ImportJsonTab({ onSuccess }: ImportJsonTabProps) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Code className="text-primary size-5" />
-          Nhập từ file JSON NihoMemo
+          Nhập từ file JSON (Nihongo Study / NihoMemo)
         </CardTitle>
         <CardDescription>
-          Nhập một hoặc nhiều bộ thẻ từ định dạng JSON chuẩn của hệ thống
-          NihoMemo.
+          Nhập một hoặc nhiều bộ thẻ từ file JSON. Hỗ trợ cả định dạng{" "}
+          <code className="font-mono text-xs">setName</code>,{" "}
+          <code className="font-mono text-xs">name</code>,{" "}
+          <code className="font-mono text-xs">studySet</code>,{" "}
+          <code className="font-mono text-xs">studySets</code>,{" "}
+          <code className="font-mono text-xs">sets</code> và mảng bộ thẻ.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
@@ -54,7 +58,7 @@ export function ImportJsonTab({ onSuccess }: ImportJsonTabProps) {
           file={file}
           accept=".json"
           placeholder="Kéo thả file JSON hoặc nhấp để chọn"
-          description="Định dạng JSON chuẩn NihoMemo"
+          description="Hỗ trợ JSON Nihongo Study / NihoMemo (name, setName, studySet, studySets)"
           icon={FileJson}
           fileInputRef={fileInputRef}
           onFileChange={handleFileInputChange}

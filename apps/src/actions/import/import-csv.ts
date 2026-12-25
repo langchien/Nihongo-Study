@@ -1,9 +1,8 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
-import { getCurrentUser } from "@/lib/auth"
 import { previewCSV, parseCSVContent } from "@/lib/parsers/csv"
 import { createImportedStudySet } from "@/lib/import-utils"
+import { revalidateAfterImport } from "@/lib/revalidate"
 import { ImportCSVSchema } from "@/schemas/import-export"
 import type { ActionResponse } from "@/lib/action-client"
 
@@ -19,11 +18,6 @@ export async function previewCSVAction(
       }
 ) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     let content = ""
     let delimiter: string | undefined
 
@@ -79,11 +73,6 @@ export async function importCSVAction(
   ActionResponse<{ setId: string; setName: string; cardCount: number }>
 > {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     let payload: unknown
 
     if (formDataOrPayload instanceof FormData) {
@@ -139,9 +128,10 @@ export async function importCSVAction(
 
     const validation = ImportCSVSchema.safeParse(payload)
     if (!validation.success) {
+      const firstIssue = validation.error.issues[0]
       return {
         success: false,
-        error: "Dữ liệu cấu hình import CSV không hợp lệ.",
+        error: firstIssue?.message || "Dữ liệu cấu hình import CSV không hợp lệ.",
       }
     }
 
@@ -170,7 +160,6 @@ export async function importCSVAction(
     }
 
     const result = await createImportedStudySet({
-      userId: user.id,
       setName,
       description,
       folderId,
@@ -178,7 +167,7 @@ export async function importCSVAction(
       cards,
     })
 
-    revalidatePath("/library")
+    revalidateAfterImport()
     return {
       success: true,
       data: {

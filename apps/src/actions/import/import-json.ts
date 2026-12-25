@@ -1,13 +1,14 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
-import { getCurrentUser } from "@/lib/auth"
+import { extractJsonSetsFromInput } from "@/lib/import-json-utils"
 import { createImportedStudySet } from "@/lib/import-utils"
-import { ImportJSONSchema } from "@/schemas/import-export"
+import { revalidateAfterImport } from "@/lib/revalidate"
+import { ImportJSONSchema, type ImportJSONBody } from "@/schemas/import-export"
 import type { ActionResponse } from "@/lib/action-client"
 
 /**
- * 7. Import bộ thẻ từ cấu trúc JSON
+ * 7. Import bộ thẻ từ cấu trúc JSON (Nihongo Study / NihoMemo)
+ * Validate toàn bộ các bộ thẻ trước khi ghi DB để tránh import dở dang.
  */
 export async function importJSONAction(rawInput: unknown): Promise<
   ActionResponse<{
@@ -19,24 +20,31 @@ export async function importJSONAction(rawInput: unknown): Promise<
   }>
 > {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
+    const rawSets = extractJsonSetsFromInput(rawInput)
+    if (rawSets.length === 0) {
+      return {
+        success: false,
+        error: "Không tìm thấy bộ thẻ nào trong dữ liệu JSON.",
+      }
     }
 
-    const rawSets = Array.isArray(rawInput)
-      ? rawInput
-      : typeof rawInput === "object" &&
-          rawInput !== null &&
-          "studySets" in rawInput &&
-          Array.isArray((rawInput as { studySets: unknown[] }).studySets)
-        ? (rawInput as { studySets: unknown[] }).studySets
-        : typeof rawInput === "object" &&
-            rawInput !== null &&
-            "sets" in rawInput &&
-            Array.isArray((rawInput as { sets: unknown[] }).sets)
-          ? (rawInput as { sets: unknown[] }).sets
-          : [rawInput]
+    // Validate TẤT CẢ các bộ thẻ trước khi bắt đầu ghi DB
+    const validatedSets: ImportJSONBody[] = []
+    for (let idx = 0; idx < rawSets.length; idx++) {
+      const validation = ImportJSONSchema.safeParse(rawSets[idx])
+      if (!validation.success) {
+        const firstIssue = validation.error.issues[0]
+        const detail = firstIssue?.message || "Cấu trúc không hợp lệ."
+        return {
+          success: false,
+          error:
+            rawSets.length > 1
+              ? `Bộ thẻ thứ ${idx + 1} không hợp lệ: ${detail}`
+              : `Dữ liệu JSON không hợp lệ: ${detail}`,
+        }
+      }
+      validatedSets.push(validation.data)
+    }
 
     const importedSets: Array<{
       setId: string
@@ -44,40 +52,21 @@ export async function importJSONAction(rawInput: unknown): Promise<
       cardCount: number
     }> = []
 
-    for (const item of rawSets) {
-      const validation = ImportJSONSchema.safeParse(item)
-      if (!validation.success) {
-        return {
-          success: false,
-          error: "Dữ liệu JSON không hợp lệ.",
-        }
-      }
-
-      const {
-        setName,
-        description,
-        sourceLanguage,
-        targetLanguage,
-        folderId,
-        tags,
-        cards,
-      } = validation.data
-
+    for (const set of validatedSets) {
       const res = await createImportedStudySet({
-        userId: user.id,
-        setName,
-        description: description || null,
-        sourceLanguage,
-        targetLanguage,
-        folderId: folderId || null,
-        globalTags: tags,
-        cards,
+        setName: set.setName,
+        description: set.description || null,
+        sourceLanguage: set.sourceLanguage,
+        targetLanguage: set.targetLanguage,
+        folderId: set.folderId || null,
+        globalTags: set.tags,
+        cards: set.cards,
       })
 
       importedSets.push(res)
     }
 
-    revalidatePath("/library")
+    revalidateAfterImport()
     return {
       success: true,
       data: {

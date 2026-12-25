@@ -7,11 +7,15 @@ import {
 } from "./enums"
 
 /**
- * Schema cho một thẻ khi import
+ * Schema cho một thẻ từ vựng khi import
+ * (Zod mặc định strip key thừa nên JSON cũ của NihoMemo có 5 cột Kanji vẫn hợp lệ)
  */
 export const ImportCardItemSchema = z.object({
   term: z.string().min(1, "Từ vựng (Term) không được để trống"),
-  reading: z.string().default(""),
+  reading: z
+    .string()
+    .nullish()
+    .transform((v) => v ?? ""),
   definition: z.string().min(1, "Nghĩa (Definition) không được để trống"),
   example: z.string().optional().nullable(),
   exampleTranslation: z.string().optional().nullable(),
@@ -20,28 +24,44 @@ export const ImportCardItemSchema = z.object({
   note: z.string().optional().nullable(),
   jlptLevel: JLPTLevelSchema.optional().nullable(),
   wordType: WordTypeSchema.optional().nullable(),
-  radicals: z.string().optional().nullable(),
-  strokeCount: z.number().int().optional().nullable(),
-  onReading: z.string().optional().nullable(),
-  kunReading: z.string().optional().nullable(),
-  compounds: z.string().optional().nullable(),
   tags: z.array(z.string()).optional().default([]),
 })
 
 export type ImportCardItem = z.infer<typeof ImportCardItemSchema>
 
 /**
- * Schema import dữ liệu định dạng JSON (1 bộ thẻ hoặc nhiều bộ thẻ)
+ * Schema import dữ liệu định dạng JSON (chấp nhận cả `setName` lẫn `name`)
  */
-export const ImportJSONSchema = z.object({
-  setName: z.string().min(1, "Tên bộ thẻ không được để trống"),
-  description: z.string().optional().nullable(),
-  sourceLanguage: z.string().default("ja"),
-  targetLanguage: z.string().default("vi"),
-  folderId: z.string().optional().nullable(),
-  tags: z.array(z.string()).optional().default([]),
-  cards: z.array(ImportCardItemSchema).min(1, "Bộ thẻ phải có ít nhất 1 thẻ"),
-})
+export const ImportJSONSchema = z
+  .object({
+    setName: z
+      .string()
+      .trim()
+      .min(1, "Tên bộ thẻ không được để trống")
+      .optional(),
+    name: z.string().trim().min(1, "Tên bộ thẻ không được để trống").optional(),
+    description: z.string().optional().nullable(),
+    sourceLanguage: z.string().default("ja"),
+    targetLanguage: z.string().default("vi"),
+    folderId: z.string().optional().nullable(),
+    tags: z.array(z.string()).optional().default([]),
+    cards: z
+      .array(ImportCardItemSchema)
+      .min(1, "Bộ thẻ phải có ít nhất 1 thẻ"),
+  })
+  .refine((d) => Boolean(d.setName || d.name), {
+    message: "Tên bộ thẻ không được để trống",
+    path: ["setName"],
+  })
+  .transform((d) => ({
+    setName: (d.setName || d.name)!,
+    description: d.description,
+    sourceLanguage: d.sourceLanguage,
+    targetLanguage: d.targetLanguage,
+    folderId: d.folderId,
+    tags: d.tags,
+    cards: d.cards,
+  }))
 
 export type ImportJSONBody = z.infer<typeof ImportJSONSchema>
 
@@ -103,46 +123,6 @@ export const ImportTextSchema = z.object({
 export type ImportTextBody = z.infer<typeof ImportTextSchema>
 
 /**
- * Schema cấu hình ánh xạ trường của Anki Note Type sang NihoMemo Card
- */
-export const AnkiFieldMappingSchema = z.object({
-  term: z.string().optional().nullable(),
-  reading: z.string().optional().nullable(),
-  definition: z.string().optional().nullable(),
-  example: z.string().optional().nullable(),
-  exampleTranslation: z.string().optional().nullable(),
-  note: z.string().optional().nullable(),
-  jlptLevel: z.string().optional().nullable(),
-  wordType: z.string().optional().nullable(),
-})
-
-export type AnkiFieldMapping = z.infer<typeof AnkiFieldMappingSchema>
-
-/**
- * Schema kết quả Preview từ file Anki .apkg
- */
-export const AnkiPreviewDeckSchema = z.object({
-  id: z.number().or(z.string()),
-  name: z.string(),
-  cardCount: z.number(),
-  modelName: z.string(),
-  fields: z.array(z.string()),
-  suggestedMapping: AnkiFieldMappingSchema,
-  sampleCards: z.array(
-    z.object({
-      term: z.string(),
-      reading: z.string(),
-      definition: z.string(),
-      example: z.string().optional().nullable(),
-      exampleTranslation: z.string().optional().nullable(),
-      rawFields: z.record(z.string(), z.string()),
-    })
-  ),
-})
-
-export type AnkiPreviewDeck = z.infer<typeof AnkiPreviewDeckSchema>
-
-/**
  * Schema xuất dữ liệu bộ thẻ
  */
 export const ExportSetSchema = z.object({
@@ -155,6 +135,7 @@ export type ExportSetQuery = z.infer<typeof ExportSetSchema>
 
 /**
  * Schema bản sao lưu toàn bộ (Full Backup)
+ * (Giữ tạm thời cho restore-backup.ts trước khi P5-03 cập nhật)
  */
 export const BackupDataSchema = z.object({
   version: z.string().default("1.0.0"),

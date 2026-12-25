@@ -3,6 +3,7 @@
 import * as React from "react"
 import { toast } from "sonner"
 import { importJSONAction } from "@/actions/import"
+import { extractJsonSetsFromInput } from "@/lib/import-json-utils"
 
 export interface ParsedJsonSet {
   setName?: string
@@ -29,15 +30,16 @@ export function useJsonImport(options?: UseJsonImportOptions) {
 
   const parseJsonText = (text: string) => {
     try {
-      const parsed = JSON.parse(text)
-      const sets = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed.studySets)
-          ? parsed.studySets
-          : Array.isArray(parsed.sets)
-            ? parsed.sets
-            : [parsed]
-      setParsedSets(sets as ParsedJsonSet[])
+      const parsed: unknown = JSON.parse(text)
+      const sets = extractJsonSetsFromInput(parsed).filter(
+        (item): item is ParsedJsonSet =>
+          typeof item === "object" && item !== null && !Array.isArray(item)
+      )
+      if (sets.length === 0) {
+        setParsedSets(null)
+        return null
+      }
+      setParsedSets(sets)
       return sets
     } catch {
       setParsedSets(null)

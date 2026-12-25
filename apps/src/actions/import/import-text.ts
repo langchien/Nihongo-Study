@@ -1,9 +1,8 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
-import { getCurrentUser } from "@/lib/auth"
 import { previewText, parseTextContent } from "@/lib/parsers/text"
 import { createImportedStudySet } from "@/lib/import-utils"
+import { revalidateAfterImport } from "@/lib/revalidate"
 import { ImportTextSchema } from "@/schemas/import-export"
 import type { ActionResponse } from "@/lib/action-client"
 
@@ -16,11 +15,6 @@ export async function previewTextAction(params: {
   cardSeparator?: string
 }) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const { content, termSeparator, cardSeparator } = params
     if (!content || !content.trim()) {
       return { success: false, error: "Nội dung văn bản không được để trống." }
@@ -49,16 +43,12 @@ export async function importTextAction(
   ActionResponse<{ setId: string; setName: string; cardCount: number }>
 > {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const validation = ImportTextSchema.safeParse(payload)
     if (!validation.success) {
+      const firstIssue = validation.error.issues[0]
       return {
         success: false,
-        error: "Dữ liệu văn bản không hợp lệ.",
+        error: firstIssue?.message || "Dữ liệu văn bản không hợp lệ.",
       }
     }
 
@@ -85,7 +75,6 @@ export async function importTextAction(
     }
 
     const result = await createImportedStudySet({
-      userId: user.id,
       setName,
       description: description || null,
       folderId: folderId || null,
@@ -93,7 +82,7 @@ export async function importTextAction(
       cards,
     })
 
-    revalidatePath("/library")
+    revalidateAfterImport()
     return {
       success: true,
       data: {

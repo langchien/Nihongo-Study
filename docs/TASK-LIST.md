@@ -219,17 +219,17 @@
 
 ### Phase 5: Trung Tâm Nhập / Xuất & Sao Lưu / Khôi Phục v3 Hợp Nhất (`/import-export`)
 
-- [ ] **P5-01** — **Port 2 Tab Import Kanji AI (Bài học Kanji 6 bước + Bộ đề Quiz Gemini)**
+- [x] **P5-01** — **Port 2 Tab Import Kanji AI (Bài học Kanji 6 bước + Bộ đề Quiz Gemini)**
   - **Chi tiết:** Chuyển nguyên `features/import/pipeline/*`, `lib/import/{lesson-schema,quiz-set-schema,prompts,03-import-contract.json}` và UI `LessonImportPanel` + `QuizImportPanel` sang Tab 1 & Tab 2 của `/import-export`. Đảm bảo transaction 30s, bất biến giữ `isLearned`, backfill chéo `CompoundKanji` & `QuizQuestion`, và gọi `revalidateAfterImport()`.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (15–18 file pipeline + schema) | **Model khuyến nghị:** `Neon High`
   - **Hoàn thành khi:** Nạp mẫu `N5-01` và 1 bộ đề Gemini thành công, re-import không làm mất `isLearned`.
 
-- [ ] **P5-02** — **Giữ & sửa lỗi 3 Tab Import Từ vựng (CSV/TSV, Văn bản thô, JSON) + Export Bộ thẻ**
+- [x] **P5-02** — **Giữ & sửa lỗi 3 Tab Import Từ vựng (CSV/TSV, Văn bản thô, JSON) + Export Bộ thẻ**
   - **Chi tiết:** Giữ nguyên parser CSV, Text, JSON và API `/api/export/set/[id]` (JSON/CSV UTF-8 BOM RFC 5987), `/api/export/all` (đã bỏ `userId`). **Sửa bug lệch schema JSON:** cập nhật `ImportJSONSchema` chấp nhận cả `name` lẫn `setName`, và bọc `createImportedStudySet` vào `prisma.$transaction`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (8–10 file) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** Export 1 bộ thẻ JSON rồi Import lại trực tiếp không cần sửa file; CSV mở Excel không lỗi font.
 
-- [ ] **P5-03** — **Xây dựng Động cơ Backup & Restore v3 (22 bảng Natural Keys, 1 Transaction, Tương thích ngược 3 định dạng)**
+- [x] **P5-03** — **Xây dựng Động cơ Backup & Restore v3 (22 bảng Natural Keys, 1 Transaction, Tương thích ngược 3 định dạng)**
   - **Chi tiết:** Mở rộng kiến trúc `learn-kanji/lib/backup/*` lên `schemaVersion: 3` (`format: "nihongo-unified-backup"`) bao phủ đủ **22 bảng** bằng Natural Keys (giới hạn 50MB, 1 `$transaction(60s)`, 2 chế độ `merge` an toàn & `replace` xóa sạch theo thứ tự khóa ngoại). Hỗ trợ `z.discriminatedUnion` tự nhận diện & khôi phục chuẩn cả:
     1. `nihongo-unified-backup` (v3)
     2. `learn-kanji-backup` (v1 & v2 — giữ nguyên `isLearned`, SM-2, Sổ lỗi sai, Gemini Quiz)
@@ -237,7 +237,7 @@
   - **Độ khó:** `L4 - Rất cao` | **Tài nguyên:** Rất lớn (schema phức tạp, thứ tự FK 22 bảng, merge conflict rules, chống mất dữ liệu) | **Model khuyến nghị:** `Neon High / Pro (High)`
   - **Hoàn thành khi:** Export/Restore v3 round-trip không mất 1 trường; import thử file backup thật từ cả 2 app cũ thành công ở chế độ `merge`.
 
-- [ ] **P5-04** — **Hoàn thiện giao diện Trung tâm `/import-export` (6 Tabs) & Hộp thoại xác nhận khôi phục**
+- [x] **P5-04** — **Hoàn thiện giao diện Trung tâm `/import-export` (6 Tabs) & Hộp thoại xác nhận khôi phục**
   - **Chi tiết:** Lắp ráp 6 tab gọn gàng, hiển thị `BackupPreviewCard` (thống kê 22 bảng + nhận diện phiên bản file v1/v2/NihoMemo/v3) và `AlertDialog` xác nhận chặt khi chọn chế độ `replace`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (5–6 file UI) | **Model khuyến nghị:** `Flash / Neon Low`
   - **Hoàn thành khi:** Luồng preview → confirm → thông báo kết quả rõ ràng cho cả 6 tab.
