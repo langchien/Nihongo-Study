@@ -1427,10 +1427,22 @@ describe("Backup & Restore v3 (22 bảng, 3 định dạng tương thích ngư�
     }
   })
 
-  it("từ chối JSON sai cú pháp, sai format, ease < 1.3, quiz sai số đáp án và lệch itemType", () => {
+  it("từ chối JSON sai cú pháp, sai format, schemaVersion lạ, ease < 1.3, quiz sai số đáp án và lệch itemType", () => {
     expect(parseBackupJson("").ok).toBe(false)
+    expect(parseBackupJson("null").ok).toBe(false)
+    expect(parseBackupJson("[]").ok).toBe(false)
     expect(parseBackupJson("{bad").ok).toBe(false)
     expect(parseBackupJson(JSON.stringify({ foo: "bar" })).ok).toBe(false)
+    expect(
+      parseBackupJson(
+        JSON.stringify({ ...makeUnifiedV3Backup(), schemaVersion: 99 })
+      ).ok
+    ).toBe(false)
+    expect(
+      parseBackupJson(
+        JSON.stringify({ ...makeLearnKanjiV2(), schemaVersion: 3 })
+      ).ok
+    ).toBe(false)
 
     const badV3 = makeUnifiedV3Backup()
     badV3.srsProgress[0]!.ease = 1.1

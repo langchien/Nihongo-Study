@@ -2,11 +2,11 @@ import type { Metadata } from "next"
 import { UploadCloud } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { ImportExportWorkspace } from "@/components/import-export/import-export-workspace"
 import {
   IMPORT_EXPORT_TABS,
-  ImportExportWorkspace,
   type ImportExportTab,
-} from "@/components/import-export/import-export-workspace"
+} from "@/components/import-export/tabs"
 import { getBackupOverviewCounts } from "@/lib/backup/service"
 import importContract from "@/lib/import/03-import-contract.json"
 import { getLessonFolders } from "@/lib/kanji/lesson-folders/queries"

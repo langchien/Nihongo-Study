@@ -246,27 +246,27 @@
 
 ### Phase 6: Kiểm Thử Toàn Diện, Đóng Gói Docker & Nghiệm Thu
 
-- [ ] **P6-01** — **Chuyển & mở rộng bộ Unit Tests (Vitest) cho toàn bộ lõi nghiệp vụ**
+- [x] **P6-01** — **Chuyển & mở rộng bộ Unit Tests (Vitest) cho toàn bộ lõi nghiệp vụ**
   - **Chi tiết:** Gom toàn bộ unit test của cả 2 dự án về Vitest (`tests/unit/`): `sm2.test.ts`, `study-matcher.test.ts`, `parsers.test.ts`, `kanji-import.test.ts`, `folder-tree.test.ts`, `quiz-generator.test.ts`, `radical-group.test.ts`, `inline-edit.test.ts`, `backup-v3.test.ts` (gồm test tương thích ngược `learn-kanji` v2 & `NihoMemo`).
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (10–14 file test) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** `pnpm test` pass 100% không skip test quan trọng.
 
-- [ ] **P6-02** — **Viết mới bộ E2E Tests (Playwright Chromium) cho các luồng hợp nhất**
+- [x] **P6-02** — **Viết mới bộ E2E Tests (Playwright Chromium) cho các luồng hợp nhất**
   - **Chi tiết:** Viết lại `tests/e2e/` (bỏ toàn bộ test Auth cũ): (1) Dashboard `/` + Theme `D` + Settings; (2) Luồng Từ vựng (CRUD Set/Card + Flashcard SM-2 + Undo); (3) Luồng Kanji (Import `N5-01` → `/kanji` → `/kanji/print` A4 → `/kanji/flashcards` → `/kanji/quiz`); (4) Luồng Hợp nhất (`/mistakes`, `/calendar`, `/stats`, `⌘K`, `Alt+J`, Backup/Restore v3).
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (5–6 spec files + cấu hình Playwright) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** `pnpm test:e2e` pass 100% trên Chromium headless.
 
-- [ ] **P6-03** — **Chạy toàn bộ cổng chất lượng (`check:prisma`, `typecheck`, `lint`, `check:rules`, `build`) & sửa tồn đọng**
+- [x] **P6-03** — **Chạy toàn bộ cổng chất lượng (`check:prisma`, `typecheck`, `lint`, `check:rules`, `build`) & sửa tồn đọng**
   - **Chi tiết:** Rà soát và xử lý dứt điểm mọi cảnh báo TypeScript strict, ESLint, Prettier, quy tắc cấm Kana ở mảng Kanji và kiểm tra build production `output: 'standalone'`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (tùy số lỗi phát sinh khi tích hợp) | **Model khuyến nghị:** `Neon Medium`
   - **Hoàn thành khi:** `pnpm check && pnpm build` trả exit code `0`.
 
-- [ ] **P6-04** — **Kiểm chứng Build Docker Production & Viết `README.md` dự án mới**
+- [x] **P6-04** — **Kiểm chứng Build Docker Production & Viết `README.md` dự án mới**
   - **Chi tiết:** Chạy thử `docker compose build` / `docker build --build-arg SKIP_KANJIVG_SYNC=1`, cập nhật `README.md` và `AGENTS.md` hướng dẫn chạy dev/prod, sync KanjiVG, migrate dữ liệu cũ.
   - **Độ khó:** `L1 - Thấp` | **Tài nguyên:** Nhẹ (2–3 file tài liệu & test build) | **Model khuyến nghị:** `Flash`
   - **Hoàn thành khi:** Docker image build thành công và chạy được `prisma migrate deploy && node server.js`.
 
-- [ ] **P6-05** — **Nghiệm thu thực tế (UAT) & Di trú dữ liệu thật từ 2 ứng dụng cũ**
+- [x] **P6-05** — **Nghiệm thu thực tế (UAT) & Di trú dữ liệu thật từ 2 ứng dụng cũ**
   - **Chi tiết:** Export backup từ `learn-kanji` và `NihoMemo` đang dùng thật → Restore `merge` vào ứng dụng mới → kiểm tra chéo dữ liệu Kanji, Từ vựng, ảnh thẻ, lịch SRS, Sổ từ sai, Heatmap và in thử 1 bài A4 PDF.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (kiểm thử thực tế end-to-end) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** Dữ liệu thật chuyển sang đủ 100%, không lỗi console, sẵn sàng thay thế hoàn toàn 2 app cũ.

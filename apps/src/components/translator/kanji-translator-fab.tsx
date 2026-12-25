@@ -49,6 +49,7 @@ export function KanjiTranslatorFab() {
   const readingsSwitchId = React.useId()
   const settings = useOptionalAppSettings()
   const [open, setOpen] = React.useState(false)
+  const [tooltipOpen, setTooltipOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
   const [submittedQuery, setSubmittedQuery] = React.useState("")
   const [validationError, setValidationError] = React.useState<string | null>(
@@ -188,7 +189,10 @@ export function KanjiTranslatorFab() {
   return (
     <div className="fixed right-4 bottom-4 z-40 sm:right-5 sm:bottom-5 print:hidden">
       <Popover open={open} onOpenChange={handleOpenChange} modal={false}>
-        <Tooltip open={open ? false : undefined}>
+        <Tooltip
+          open={open ? false : tooltipOpen}
+          onOpenChange={setTooltipOpen}
+        >
           <TooltipTrigger
             render={
               <PopoverTrigger

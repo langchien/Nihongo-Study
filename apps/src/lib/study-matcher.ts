@@ -39,6 +39,7 @@ export function normalizeJapanese(str: string): string {
     .trim()
     .toLowerCase()
     .replace(/[\s\u3000]+/g, "")
+    .replace(/[～〜~]/g, "〜")
     .replace(/[、。，,.;:!?！？…\(\)（）]/g, "")
 }
 
@@ -152,6 +153,11 @@ export function extractAcceptedJapaneseAnswers(
       for (const sp of spaceParts) {
         const spClean = normalizeJapanese(sp)
         if (spClean) results.add(spClean)
+        const spStripped = sp.replace(/^[～〜\-ー~]+/, "").trim()
+        if (spStripped && spStripped !== sp) {
+          const spStrippedClean = normalizeJapanese(spStripped)
+          if (spStrippedClean) results.add(spStrippedClean)
+        }
       }
     }
 

@@ -1,6 +1,8 @@
 import { getTags } from "@/lib/dal/tags"
 import { TagsClient } from "./tags-client"
 
+export const dynamic = "force-dynamic"
+
 export const metadata = {
   title: "Quản lý nhãn",
   description:

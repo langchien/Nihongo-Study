@@ -23,16 +23,12 @@ import { useFoldersTree } from "@/hooks/import-export/use-folders-tree"
 import type { BackupOverviewCounts } from "@/lib/backup/service"
 import type { LessonFolderRecord } from "@/lib/kanji/lesson-folders/tree"
 
-export const IMPORT_EXPORT_TABS = [
-  "kanji-lesson",
-  "kanji-quiz",
-  "vocab-csv",
-  "vocab-text",
-  "vocab-json",
-  "backup",
-] as const
+import {
+  IMPORT_EXPORT_TABS,
+  type ImportExportTab,
+} from "@/components/import-export/tabs"
 
-export type ImportExportTab = (typeof IMPORT_EXPORT_TABS)[number]
+export { IMPORT_EXPORT_TABS, type ImportExportTab }
 
 interface ImportExportWorkspaceProps {
   initialTab?: ImportExportTab
