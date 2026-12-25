@@ -42,7 +42,6 @@ export interface FolderResponse {
   name: string
   description?: string | null
   parentId?: string | null
-  userId: string
   order: number
   createdAt: Date | string
   updatedAt: Date | string
@@ -63,7 +62,6 @@ export const FolderResponseSchema: z.ZodType<FolderResponse> = z.lazy(() =>
     name: z.string(),
     description: z.string().nullable().optional(),
     parentId: z.string().nullable().optional(),
-    userId: z.string(),
     order: z.number(),
     createdAt: z.union([z.date(), z.string()]),
     updatedAt: z.union([z.date(), z.string()]),

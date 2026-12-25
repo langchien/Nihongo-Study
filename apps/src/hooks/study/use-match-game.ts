@@ -5,18 +5,35 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { useTTS } from "@/hooks/useTTS"
 import { startStudySessionAction, endStudySessionAction } from "@/actions/study"
+import {
+  parseStudySessionParams,
+  resolveStudyExitHref,
+} from "@/lib/study/session-params"
 import type { MatchCardItem, MatchTile } from "@/types/match"
 
 interface UseMatchGameProps {
-  setId: string
+  setId?: string
 }
 
 export function useMatchGame({ setId }: UseMatchGameProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const statusParam = searchParams.get("status") || "All"
-  const tagParam = searchParams.get("tag")
+  const parsedParams = React.useMemo(
+    () => parseStudySessionParams(searchParams, { defaultShuffle: true }),
+    [searchParams]
+  )
+  const effectiveSetId = setId ?? parsedParams.setId ?? undefined
+  const exitHref = React.useMemo(
+    () =>
+      resolveStudyExitHref({
+        setId: effectiveSetId,
+        targetMode: parsedParams.targetMode,
+        tagId: parsedParams.tagId,
+      }),
+    [effectiveSetId, parsedParams.targetMode, parsedParams.tagId]
+  )
+  const pbStorageKey = `nihongo_match_pb_${effectiveSetId ?? parsedParams.targetMode}`
 
   const { speak } = useTTS()
 
@@ -44,38 +61,47 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
   const timerRef = React.useRef<NodeJS.Timeout | null>(null)
   const startTimeRef = React.useRef<number>(0)
   const penaltyRef = React.useRef<number>(0)
+  const sessionIdRef = React.useRef<string | null>(null)
 
-  // Tải dữ liệu bộ thẻ
+  React.useEffect(() => {
+    sessionIdRef.current = sessionId
+  }, [sessionId])
+
   const loadCards = React.useCallback(async () => {
     setLoading(true)
     try {
       const res = await startStudySessionAction({
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Match",
-        shuffle: true,
+        targetMode: parsedParams.targetMode,
+        cardIds:
+          parsedParams.cardIds.length > 0 ? parsedParams.cardIds : undefined,
+        scopeLabel: parsedParams.scopeLabel,
+        shuffle: parsedParams.shuffle,
         reverse: false,
-        filterByStatus:
-          (statusParam as "New" | "Learning" | "Review" | "Mastered" | "All") ||
-          "All",
-        filterByTags: tagParam ? [tagParam] : [],
+        filterByStatus: parsedParams.status,
+        filterByTags: parsedParams.tagId ? [parsedParams.tagId] : [],
       })
       if (res.success && res.data) {
         const cards: MatchCardItem[] = res.data
           .cards as unknown as MatchCardItem[]
         setAllCards(cards)
         setSessionId(res.data.session.id)
-        if (cards.length > 0 && cards[0].studySet?.name) {
+        sessionIdRef.current = res.data.session.id
+
+        if (parsedParams.scopeLabel) {
+          setSetName(parsedParams.scopeLabel)
+        } else if (cards.length > 0 && cards[0].studySet?.name) {
           setSetName(cards[0].studySet.name)
         }
 
-        // Đọc Personal Best từ localStorage
-        const storedPB = localStorage.getItem(`nihomemo_match_pb_${setId}`)
+        const storedPB = localStorage.getItem(pbStorageKey)
         if (storedPB) {
           setPersonalBestSecs(parseFloat(storedPB))
         }
       } else {
-        toast.error(res.error || "Không tìm thấy bộ thẻ.")
-        router.push("/library")
+        toast.error(res.error || "Không tìm thấy dữ liệu ghép đôi.")
+        router.push(exitHref)
       }
     } catch (err) {
       console.error("Lỗi tải bộ thẻ match mode:", err)
@@ -83,13 +109,23 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
     } finally {
       setLoading(false)
     }
-  }, [setId, router, statusParam, tagParam])
+  }, [
+    effectiveSetId,
+    parsedParams.targetMode,
+    parsedParams.cardIds,
+    parsedParams.scopeLabel,
+    parsedParams.shuffle,
+    parsedParams.status,
+    parsedParams.tagId,
+    pbStorageKey,
+    router,
+    exitHref,
+  ])
 
   React.useEffect(() => {
     loadCards()
   }, [loadCards])
 
-  // Khởi động màn chơi ghép đôi mới
   const startNewGame = React.useCallback(
     (cardList: MatchCardItem[] = allCards) => {
       if (cardList.length < 2) {
@@ -97,7 +133,6 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
         return
       }
 
-      // Chọn tối đa 6 cặp thẻ để giao diện vừa vặn và mượt mà nhất
       const shuffled = [...cardList].sort(() => 0.5 - Math.random())
       const gameCards = shuffled.slice(0, Math.min(6, shuffled.length))
       setTotalPairs(gameCards.length)
@@ -108,7 +143,6 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
       setPenaltyCount(0)
       penaltyRef.current = 0
 
-      // Tạo các ô tile (1 ô tiếng Nhật, 1 ô tiếng Việt)
       const newTiles: MatchTile[] = []
       gameCards.forEach((c) => {
         newTiles.push({
@@ -130,11 +164,8 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
         })
       })
 
-      // Xáo trộn vị trí của toàn bộ tiles
-      const randomizedTiles = newTiles.sort(() => 0.5 - Math.random())
-      setTiles(randomizedTiles)
+      setTiles(newTiles.sort(() => 0.5 - Math.random()))
 
-      // Khởi động đồng hồ bấm giờ
       startTimeRef.current = Date.now()
       setElapsedTimeMs(0)
       setIsPlaying(true)
@@ -142,10 +173,9 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
     [allCards]
   )
 
-  // Tự động khởi chạy ván đầu tiên khi thẻ đã được nạp
   React.useEffect(() => {
     if (
-      allCards.length > 0 &&
+      allCards.length >= 2 &&
       !isPlaying &&
       !isCompleted &&
       tiles.length === 0
@@ -154,13 +184,12 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
     }
   }, [allCards, isPlaying, isCompleted, tiles.length, startNewGame])
 
-  // Stopwatch timer loop
   React.useEffect(() => {
     if (!isPlaying) return
 
     timerRef.current = setInterval(() => {
-      const current = Date.now()
-      const elapsed = current - startTimeRef.current + penaltyRef.current * 1000
+      const elapsed =
+        Date.now() - startTimeRef.current + penaltyRef.current * 1000
       setElapsedTimeMs(elapsed)
     }, 100)
 
@@ -169,7 +198,6 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
     }
   }, [isPlaying])
 
-  // Kết thúc trò chơi khi ghép hết tất cả các ô
   const handleGameWin = React.useCallback(async () => {
     setIsPlaying(false)
     if (timerRef.current) clearInterval(timerRef.current)
@@ -179,35 +207,42 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
     const finalSecs = parseFloat((finalTimeMs / 1000).toFixed(1))
     setElapsedTimeMs(finalTimeMs)
 
-    // So sánh với Personal Best
-    const currentPB = personalBestSecs
-    if (currentPB === null || finalSecs < currentPB) {
+    if (personalBestSecs === null || finalSecs < personalBestSecs) {
       setIsNewRecord(true)
       setPersonalBestSecs(finalSecs)
-      localStorage.setItem(`nihomemo_match_pb_${setId}`, String(finalSecs))
+      localStorage.setItem(pbStorageKey, String(finalSecs))
     }
 
     setIsCompleted(true)
 
-    // Gửi session về server
+    const activeSessionId = sessionIdRef.current
+    // Đặt lại null để ván chơi tiếp theo ghi nhận thành phiên mới
+    sessionIdRef.current = null
+    setSessionId(null)
+
     endStudySessionAction({
-      sessionId: sessionId || undefined,
-      studySetId: setId,
+      sessionId: activeSessionId || undefined,
+      studySetId: effectiveSetId || null,
       mode: "Match",
-      duration: Math.round(finalSecs),
+      scopeLabel: parsedParams.scopeLabel,
+      duration: Math.max(1, Math.round(finalSecs)),
       totalCards: totalPairs,
       correctCards: totalPairs,
       incorrectCards: penaltyRef.current,
       score: 100,
     }).catch((err) => console.error("Lỗi gửi kết quả session Match:", err))
-  }, [personalBestSecs, sessionId, setId, totalPairs])
+  }, [
+    personalBestSecs,
+    pbStorageKey,
+    effectiveSetId,
+    parsedParams.scopeLabel,
+    totalPairs,
+  ])
 
-  // Xử lý khi click vào 1 ô tile
   const handleTileClick = React.useCallback(
     (clickedTile: MatchTile) => {
       if (clickedTile.isMatched || clickedTile.isWrong || !isPlaying) return
 
-      // Nếu chưa có ô nào được chọn
       if (!selectedTileId) {
         setSelectedTileId(clickedTile.tileId)
         if (clickedTile.type === "term") {
@@ -216,7 +251,6 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
         return
       }
 
-      // Nếu click lại chính ô đó -> Huỷ chọn
       if (selectedTileId === clickedTile.tileId) {
         setSelectedTileId(null)
         return
@@ -228,18 +262,15 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
         return
       }
 
-      // 1. TRƯỜNG HỢP GHÉP ĐÚNG (Cùng cardId và khác loại tile)
       if (
         prevTile.cardId === clickedTile.cardId &&
         prevTile.type !== clickedTile.type
       ) {
-        // Tìm từ vựng để phát âm
         const matchedCard = allCards.find((c) => c.id === clickedTile.cardId)
         if (matchedCard) {
           speak(matchedCard.term)
         }
 
-        // Đánh dấu cả 2 ô là đã ghép thành công
         setTiles((prev) =>
           prev.map((t) =>
             t.tileId === prevTile.tileId || t.tileId === clickedTile.tileId
@@ -252,17 +283,14 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
         const nextMatchedCount = matchedPairsCount + 1
         setMatchedPairsCount(nextMatchedCount)
 
-        // Kiểm tra nếu đã hoàn thành tất cả các cặp
         if (nextMatchedCount >= totalPairs) {
           handleGameWin()
         }
       } else {
-        // 2. TRƯỜNG HỢP GHÉP SAI
-        penaltyRef.current += 1 // Phạt cộng 1 giây
+        penaltyRef.current += 1
         setPenaltyCount((prev) => prev + 1)
         toast.error("Chưa chính xác! (+1 giây)")
 
-        // Hiệu ứng rung lắc (shake) ô sai
         setTiles((prev) =>
           prev.map((t) =>
             t.tileId === prevTile.tileId || t.tileId === clickedTile.tileId
@@ -272,7 +300,6 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
         )
         setSelectedTileId(null)
 
-        // Xoá trạng thái wrong sau 400ms
         setTimeout(() => {
           setTiles((prev) =>
             prev.map((t) =>
@@ -299,6 +326,8 @@ export function useMatchGame({ setId }: UseMatchGameProps) {
   const secondsFormatted = (elapsedTimeMs / 1000).toFixed(1)
 
   return {
+    effectiveSetId,
+    exitHref,
     allCards,
     setName,
     loading,

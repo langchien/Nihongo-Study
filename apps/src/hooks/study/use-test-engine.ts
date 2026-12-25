@@ -5,6 +5,10 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { isStudyAnswerCorrect } from "@/lib/study-matcher"
 import { startStudySessionAction, endStudySessionAction } from "@/actions/study"
+import {
+  parseStudySessionParams,
+  resolveStudyExitHref,
+} from "@/lib/study/session-params"
 
 export interface CardItem {
   id: string
@@ -39,11 +43,25 @@ export interface TestQuestion {
 
 export type TestPhase = "config" | "testing" | "result"
 
-export function useTestEngine(setId: string) {
+export function useTestEngine(setId?: string) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const statusParam = searchParams.get("status") || "All"
-  const tagParam = searchParams.get("tag")
+
+  const parsedParams = React.useMemo(
+    () => parseStudySessionParams(searchParams, { defaultShuffle: true }),
+    [searchParams]
+  )
+  const effectiveSetId = setId ?? parsedParams.setId ?? undefined
+  const exitHref = React.useMemo(
+    () =>
+      resolveStudyExitHref({
+        setId: effectiveSetId,
+        targetMode: parsedParams.targetMode,
+        tagId: parsedParams.tagId,
+      }),
+    [effectiveSetId, parsedParams.targetMode, parsedParams.tagId]
+  )
+  const pbStorageKey = `nihongo_test_pb_${effectiveSetId ?? parsedParams.targetMode}`
 
   // Dữ liệu bộ thẻ
   const [allCards, setAllCards] = React.useState<CardItem[]>([])
@@ -58,7 +76,7 @@ export function useTestEngine(setId: string) {
   const [allowTrueFalse, setAllowTrueFalse] = React.useState(true)
   const [allowWritten, setAllowWritten] = React.useState(true)
   const [timeLimitMinutes, setTimeLimitMinutes] = React.useState<number>(0)
-  const [isReverse, setIsReverse] = React.useState(false)
+  const [isReverse, setIsReverse] = React.useState(parsedParams.reverse)
 
   // Trạng thái bài kiểm tra
   const [questions, setQuestions] = React.useState<TestQuestion[]>([])
@@ -81,38 +99,41 @@ export function useTestEngine(setId: string) {
   const startTimeRef = React.useRef<number>(0)
   const timerRef = React.useRef<NodeJS.Timeout | null>(null)
 
-  // Tải danh sách thẻ ban đầu
   const loadInitialCards = React.useCallback(async () => {
     setLoading(true)
     try {
       const res = await startStudySessionAction({
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Test",
-        shuffle: true,
+        targetMode: parsedParams.targetMode,
+        cardIds:
+          parsedParams.cardIds.length > 0 ? parsedParams.cardIds : undefined,
+        scopeLabel: parsedParams.scopeLabel,
+        shuffle: parsedParams.shuffle,
         reverse: false,
-        filterByStatus:
-          (statusParam as "New" | "Learning" | "Review" | "Mastered" | "All") ||
-          "All",
-        filterByTags: tagParam ? [tagParam] : [],
+        filterByStatus: parsedParams.status,
+        filterByTags: parsedParams.tagId ? [parsedParams.tagId] : [],
       })
       if (res.success && res.data) {
         const cards = (res.data.cards || []) as unknown as CardItem[]
         setAllCards(cards)
         setSessionId(res.data.session.id)
-        if (cards.length > 0 && cards[0].studySet?.name) {
+        if (parsedParams.scopeLabel) {
+          setSetName(parsedParams.scopeLabel)
+        } else if (cards.length > 0 && cards[0].studySet?.name) {
           setSetName(cards[0].studySet.name)
         }
         if (cards.length > 0) {
           setQuestionCount(Math.min(20, cards.length))
         }
 
-        const storedPB = localStorage.getItem(`nihomemo_test_pb_${setId}`)
+        const storedPB = localStorage.getItem(pbStorageKey)
         if (storedPB) {
           setPersonalBestScore(Number(storedPB))
         }
       } else {
-        toast.error(res.error || "Không tìm thấy bộ thẻ.")
-        router.push("/library")
+        toast.error(res.error || "Không tìm thấy dữ liệu bài kiểm tra.")
+        router.push(exitHref)
       }
     } catch (err) {
       console.error("Lỗi tải bộ thẻ:", err)
@@ -120,13 +141,23 @@ export function useTestEngine(setId: string) {
     } finally {
       setLoading(false)
     }
-  }, [setId, router, statusParam, tagParam])
+  }, [
+    effectiveSetId,
+    parsedParams.targetMode,
+    parsedParams.cardIds,
+    parsedParams.scopeLabel,
+    parsedParams.shuffle,
+    parsedParams.status,
+    parsedParams.tagId,
+    pbStorageKey,
+    router,
+    exitHref,
+  ])
 
   React.useEffect(() => {
     loadInitialCards()
   }, [loadInitialCards])
 
-  // Chuẩn bị các câu hỏi cho bài kiểm tra
   const generateQuestions = React.useCallback(
     (
       cards: CardItem[],
@@ -140,7 +171,6 @@ export function useTestEngine(setId: string) {
       return selectedCards.map((card, idx) => {
         const kind = types[Math.floor(Math.random() * types.length)]
 
-        // KHÓA CHIỀU VIẾT: Luôn luôn hiển thị nghĩa tiếng Việt -> Yêu cầu gõ từ tiếng Nhật
         if (kind === "written") {
           return {
             id: `q_${idx}_${card.id}`,
@@ -212,7 +242,6 @@ export function useTestEngine(setId: string) {
     []
   )
 
-  // Bắt đầu làm bài kiểm tra
   const handleStartTest = () => {
     const enabledTypes: QuestionKind[] = []
     if (allowMultipleChoice) enabledTypes.push("multiple-choice")
@@ -226,7 +255,7 @@ export function useTestEngine(setId: string) {
 
     const actualCount = Math.min(questionCount, allCards.length)
     if (actualCount === 0) {
-      toast.error("Bộ thẻ không có từ vựng nào.")
+      toast.error("Không có thẻ từ vựng nào để kiểm tra.")
       return
     }
 
@@ -249,7 +278,6 @@ export function useTestEngine(setId: string) {
     setTestPhase("testing")
   }
 
-  // Xử lý nộp bài thi
   const handleSubmitTest = React.useCallback(async () => {
     if (timerRef.current) {
       clearInterval(timerRef.current)
@@ -288,7 +316,8 @@ export function useTestEngine(setId: string) {
       return { ...q, isCorrect }
     })
 
-    const finalScore = Math.round((correct / questions.length) * 100)
+    const finalScore =
+      questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0
     setQuestions(gradedQuestions)
     setCorrectCount(correct)
     setIncorrectCount(incorrect)
@@ -297,13 +326,14 @@ export function useTestEngine(setId: string) {
     const currentPB = personalBestScore ?? 0
     if (finalScore > currentPB) {
       setPersonalBestScore(finalScore)
-      localStorage.setItem(`nihomemo_test_pb_${setId}`, String(finalScore))
+      localStorage.setItem(pbStorageKey, String(finalScore))
     }
 
     endStudySessionAction({
       sessionId: sessionId || undefined,
-      studySetId: setId,
+      studySetId: effectiveSetId || null,
       mode: "Test",
+      scopeLabel: parsedParams.scopeLabel,
       duration,
       totalCards: questions.length,
       correctCards: correct,
@@ -313,9 +343,15 @@ export function useTestEngine(setId: string) {
 
     setConfirmSubmitOpen(false)
     setTestPhase("result")
-  }, [questions, personalBestScore, sessionId, setId])
+  }, [
+    questions,
+    personalBestScore,
+    pbStorageKey,
+    sessionId,
+    effectiveSetId,
+    parsedParams.scopeLabel,
+  ])
 
-  // Timer countdown
   React.useEffect(() => {
     if (testPhase !== "testing" || timeLeftSeconds === null) return
 
@@ -341,7 +377,6 @@ export function useTestEngine(setId: string) {
     }
   }, [testPhase, timeLeftSeconds, handleSubmitTest])
 
-  // Cập nhật đáp án người dùng
   const handleAnswerQuestion = (qIndex: number, ans: string) => {
     setQuestions((prev) => {
       const updated = [...prev]
@@ -355,16 +390,19 @@ export function useTestEngine(setId: string) {
   ).length
 
   const handleRestartTest = () => {
+    // Reset sessionId để lượt thi lại tạo bản ghi StudySession mới
+    setSessionId(null)
     setTestPhase("config")
   }
 
   return {
+    effectiveSetId,
+    exitHref,
     loading,
     allCards,
     setName,
     testPhase,
     setTestPhase,
-    // Config state & setters
     questionCount,
     setQuestionCount,
     allowMultipleChoice,
@@ -378,7 +416,6 @@ export function useTestEngine(setId: string) {
     isReverse,
     setIsReverse,
     personalBestScore,
-    // Testing state & actions
     questions,
     activeQuestionIndex,
     setActiveQuestionIndex,
@@ -392,7 +429,6 @@ export function useTestEngine(setId: string) {
     handleStartTest,
     handleSubmitTest,
     handleRestartTest,
-    // Results
     score,
     correctCount,
     incorrectCount,

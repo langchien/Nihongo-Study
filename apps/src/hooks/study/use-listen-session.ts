@@ -3,29 +3,47 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTTS } from "@/hooks/useTTS"
+import { useOptionalAppSettings } from "@/components/providers/app-settings-provider"
 import { toast } from "sonner"
 import { isStudyAnswerCorrect } from "@/lib/study-matcher"
+import { isEditableTarget } from "@/lib/keyboard"
 import {
   startStudySessionAction,
   answerCardAction,
   endStudySessionAction,
 } from "@/actions/study"
+import type { SrsGrade } from "@/lib/srs/sm2"
+import {
+  parseStudySessionParams,
+  resolveStudyExitHref,
+} from "@/lib/study/session-params"
 import type { ListenCardItem, ListenStatus } from "@/types/listen"
 
 interface UseListenSessionProps {
-  setId: string
+  setId?: string
 }
 
 export function useListenSession({ setId }: UseListenSessionProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const settings = useOptionalAppSettings()
 
-  const isReverseParam = searchParams.get("reverse") === "true"
-  const isShuffleParam = searchParams.get("shuffle") !== "false"
-  const statusParam = searchParams.get("status") || "All"
-  const tagParam = searchParams.get("tag")
+  const parsedParams = React.useMemo(
+    () => parseStudySessionParams(searchParams, { defaultShuffle: true }),
+    [searchParams]
+  )
+  const effectiveSetId = setId ?? parsedParams.setId ?? undefined
+  const exitHref = React.useMemo(
+    () =>
+      resolveStudyExitHref({
+        setId: effectiveSetId,
+        targetMode: parsedParams.targetMode,
+        tagId: parsedParams.tagId,
+      }),
+    [effectiveSetId, parsedParams.targetMode, parsedParams.tagId]
+  )
 
-  const { speak, isPlaying } = useTTS()
+  const { speak, isPlaying, autoPlayAudio } = useTTS()
 
   const [cards, setCards] = React.useState<ListenCardItem[]>([])
   const [setName, setSetName] = React.useState("")
@@ -37,7 +55,14 @@ export function useListenSession({ setId }: UseListenSessionProps) {
   const [userTyped, setUserTyped] = React.useState("")
   const [failedAttempts, setFailedAttempts] = React.useState(0)
   const [status, setStatus] = React.useState<ListenStatus>("listening")
-  const [playbackRate, setPlaybackRate] = React.useState<number>(1.0)
+  const [playbackRate, setPlaybackRate] = React.useState<number>(
+    settings.ttsRate ?? 1.0
+  )
+
+  // Đồng bộ tốc độ phát mặc định khi đổi ở /settings
+  React.useEffect(() => {
+    setPlaybackRate(settings.ttsRate ?? 1.0)
+  }, [settings.ttsRate])
 
   // Results
   const [correctCards, setCorrectCards] = React.useState<ListenCardItem[]>([])
@@ -66,26 +91,30 @@ export function useListenSession({ setId }: UseListenSessionProps) {
 
     try {
       const res = await startStudySessionAction({
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Listen",
-        shuffle: isShuffleParam,
-        reverse: isReverseParam,
-        filterByStatus:
-          (statusParam as "New" | "Learning" | "Review" | "Mastered" | "All") ||
-          "All",
-        filterByTags: tagParam ? [tagParam] : [],
+        targetMode: parsedParams.targetMode,
+        cardIds:
+          parsedParams.cardIds.length > 0 ? parsedParams.cardIds : undefined,
+        scopeLabel: parsedParams.scopeLabel,
+        shuffle: parsedParams.shuffle,
+        reverse: parsedParams.reverse,
+        filterByStatus: parsedParams.status,
+        filterByTags: parsedParams.tagId ? [parsedParams.tagId] : [],
       })
 
       if (res.success && res.data) {
         const cardsData = (res.data.cards || []) as unknown as ListenCardItem[]
         setCards(cardsData)
         setSessionId(res.data.session.id)
-        if (cardsData.length > 0 && cardsData[0].studySet?.name) {
+        if (parsedParams.scopeLabel) {
+          setSetName(parsedParams.scopeLabel)
+        } else if (cardsData.length > 0 && cardsData[0].studySet?.name) {
           setSetName(cardsData[0].studySet.name)
         }
       } else {
         toast.error(res.error || "Không thể tải danh sách thẻ nghe.")
-        router.push(`/sets/${setId}`)
+        router.push(exitHref)
       }
     } catch (err) {
       console.error("Lỗi khởi tạo session Listen:", err)
@@ -94,7 +123,18 @@ export function useListenSession({ setId }: UseListenSessionProps) {
       setLoading(false)
       cardStartTimeRef.current = Date.now()
     }
-  }, [setId, router, isReverseParam, isShuffleParam, statusParam, tagParam])
+  }, [
+    effectiveSetId,
+    parsedParams.targetMode,
+    parsedParams.cardIds,
+    parsedParams.scopeLabel,
+    parsedParams.shuffle,
+    parsedParams.reverse,
+    parsedParams.status,
+    parsedParams.tagId,
+    router,
+    exitHref,
+  ])
 
   React.useEffect(() => {
     initSession()
@@ -102,24 +142,30 @@ export function useListenSession({ setId }: UseListenSessionProps) {
 
   const currentCard = cards[currentIndex]
 
-  // Tự động phát âm khi chuyển sang thẻ mới
+  // Tự động phát âm khi chuyển sang thẻ mới (tôn trọng AppSettings.autoPlayAudio)
   React.useEffect(() => {
-    if (currentCard && status === "listening" && !loading) {
+    if (currentCard && status === "listening" && !loading && autoPlayAudio) {
       const timer = setTimeout(() => {
         speak(currentCard.term, playbackRate)
       }, 300)
       return () => clearTimeout(timer)
     }
-  }, [currentIndex, currentCard, status, loading, speak, playbackRate])
+  }, [
+    currentIndex,
+    currentCard,
+    status,
+    loading,
+    autoPlayAudio,
+    speak,
+    playbackRate,
+  ])
 
-  // Focus ô input
   React.useEffect(() => {
     if (status === "listening") {
       inputRef.current?.focus()
     }
   }, [currentIndex, status])
 
-  // Phát âm lại thẻ hiện tại
   const handlePlayAudio = React.useCallback(
     (customRate?: number) => {
       if (currentCard) {
@@ -129,7 +175,6 @@ export function useListenSession({ setId }: UseListenSessionProps) {
     [currentCard, speak, playbackRate]
   )
 
-  // Kiểm tra đáp án người dùng đã gõ
   const handleCheckAnswer = React.useCallback(async () => {
     if (!currentCard || status !== "listening" || !userTyped.trim()) return
 
@@ -144,6 +189,8 @@ export function useListenSession({ setId }: UseListenSessionProps) {
     })
 
     if (isMatch) {
+      const grade: SrsGrade =
+        failedAttempts === 0 && timeTaken <= 4 ? "EASY" : "GOOD"
       setStatus("correct")
       setCorrectCards((prev) => [...prev, currentCard])
       handlePlayAudio()
@@ -153,6 +200,7 @@ export function useListenSession({ setId }: UseListenSessionProps) {
           sessionId: sessionId || undefined,
           cardId: currentCard.id,
           isCorrect: true,
+          grade,
           userAnswer: userTyped,
           timeTaken,
         })
@@ -173,6 +221,7 @@ export function useListenSession({ setId }: UseListenSessionProps) {
             sessionId: sessionId || undefined,
             cardId: currentCard.id,
             isCorrect: false,
+            grade: "AGAIN",
             userAnswer: userTyped,
             timeTaken,
           })
@@ -192,7 +241,6 @@ export function useListenSession({ setId }: UseListenSessionProps) {
     failedAttempts,
   ])
 
-  // Bỏ qua / Tiết lộ đáp án
   const handleGiveUp = React.useCallback(async () => {
     if (!currentCard || status !== "listening") return
 
@@ -205,6 +253,7 @@ export function useListenSession({ setId }: UseListenSessionProps) {
         sessionId: sessionId || undefined,
         cardId: currentCard.id,
         isCorrect: false,
+        grade: "AGAIN",
         userAnswer: userTyped || "(Bỏ qua)",
         timeTaken: 1,
       })
@@ -213,7 +262,6 @@ export function useListenSession({ setId }: UseListenSessionProps) {
     }
   }, [currentCard, status, userTyped, handlePlayAudio, sessionId])
 
-  // Chuyển sang câu tiếp theo
   const handleNextCard = React.useCallback(() => {
     if (currentIndex + 1 < cards.length) {
       setCurrentIndex((prev) => prev + 1)
@@ -229,12 +277,14 @@ export function useListenSession({ setId }: UseListenSessionProps) {
       setTotalDuration(totalSecs)
       const correctCount = correctCards.length
       const incorrectCount = incorrectCards.length
-      const score = Math.round((correctCount / cards.length) * 100)
+      const score =
+        cards.length > 0 ? Math.round((correctCount / cards.length) * 100) : 0
 
       endStudySessionAction({
         sessionId: sessionId || undefined,
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Listen",
+        scopeLabel: parsedParams.scopeLabel,
         duration: totalSecs,
         totalCards: cards.length,
         correctCards: correctCount,
@@ -250,15 +300,18 @@ export function useListenSession({ setId }: UseListenSessionProps) {
     correctCards.length,
     incorrectCards.length,
     sessionId,
-    setId,
+    effectiveSetId,
+    parsedParams.scopeLabel,
   ])
 
-  // Phím tắt bàn phím Space để nghe lại audio
+  // Phím tắt Space để nghe lại audio (tôn trọng AppSettings.keyboardShortcuts)
   React.useEffect(() => {
+    if (!settings.keyboardShortcuts) return
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.code === "Space" &&
-        !(e.target instanceof HTMLInputElement) &&
+        !isEditableTarget(e.target) &&
         status === "listening"
       ) {
         e.preventDefault()
@@ -268,9 +321,11 @@ export function useListenSession({ setId }: UseListenSessionProps) {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [handlePlayAudio, status])
+  }, [handlePlayAudio, status, settings.keyboardShortcuts])
 
   return {
+    effectiveSetId,
+    exitHref,
     cards,
     setName,
     sessionId,

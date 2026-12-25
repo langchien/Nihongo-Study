@@ -110,32 +110,32 @@
 
 ### Phase 2: Tái Cấu Trúc & Làm Sạch Phân Hệ Từ Vựng / Bộ Thẻ (Từ NihoMemo)
 
-- [ ] **P2-01** — **Tước bỏ `userId` & 5 cột Kanji thừa khỏi DAL, Schemas & Server Actions Từ vựng**
+- [x] **P2-01** — **Tước bỏ `userId` & 5 cột Kanji thừa khỏi DAL, Schemas & Server Actions Từ vựng**
   - **Chi tiết:** Refactor `src/lib/dal/{folders,sets,cards,tags,study}.ts`, `src/schemas/{folder,set,card,tag,study}.ts`, và `src/actions/vocab/*`. Gỡ mọi `getCurrentUser()` và bộ lọc `userId`; xóa 5 cột Kanji rời khỏi CRUD/Duplicate/Merge thẻ; trỏ truy vấn trạng thái SRS sang `SrsProgress` (`itemType: CARD`). Giữ nguyên `uploadCardImageAction` (`sharp` WebP max `800×800`, 5MB, xóa ảnh cũ).
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Lớn (15–20 file nhưng mẫu biến đổi lặp lại rõ ràng) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** `pnpm typecheck` không còn lỗi liên quan đến `userId` hay 5 cột Kanji cũ trong mảng Từ vựng.
 
-- [ ] **P2-02** — **Refactor UI Thư viện (`/library`), Bộ thẻ (`/sets/[id]`), Nhãn (`/tags`, `/tags/[id]`) & Sửa bug form**
+- [x] **P2-02** — **Refactor UI Thư viện (`/library`), Bộ thẻ (`/sets/[id]`), Nhãn (`/tags`, `/tags/[id]`) & Sửa bug form**
   - **Chi tiết:** Xóa Tab 3 Hán tự trong `CreateCardModal`. Sửa bug `useCardForm.ts` (`defaultValues.studySetId`) và `NavFolders` (truyền sẵn `parentId` khi sửa thư mục). Thêm thanh lọc theo `JLPTLevel`, `WordType`, `Tag`, `CardStatus` trên `/sets/[id]` và nút **"Học nhãn này"** trên `/tags/[id]`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (10–15 file UI/hooks) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** Tạo/sửa/nhân bản/gộp bộ thẻ, tải ảnh WebP, quản lý thư mục & nhãn hoạt động trơn tru.
 
-- [ ] **P2-03** — **Nâng cấp Chế độ Flashcard Từ vựng (`/study/[setId]/flashcard`) lên SM-2 4 nút + Re-queue + Undo**
+- [x] **P2-03** — **Nâng cấp Chế độ Flashcard Từ vựng (`/study/[setId]/flashcard`) lên SM-2 4 nút + Re-queue + Undo**
   - **Chi tiết:** Tái sử dụng kiến trúc hàng đợi `queue-reducer` + `mutationChainRef` chống race condition từ `learn-kanji` kết hợp giao diện thẻ lật 3D, Auto-play, Reverse, Shuffle, TTS, Fullscreen của NihoMemo. Thay 2 nút `Chưa biết/Đã biết` bằng 4 nút SM-2 (`1-4`: Quên / Khó / Được / Dễ kèm nhãn dự báo chu kỳ), nút hoàn tác (`Z`), công tắc lặp lại thẻ Khó và lưu `StudySession` cuối phiên.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (kết hợp state machine của 2 codebase) | **Model khuyến nghị:** `Neon High`
   - **Hoàn thành khi:** Lật thẻ, chấm 1–4, Re-queue, Undo `Z`, TTS, Auto-play đều khớp 100% với DB.
 
-- [ ] **P2-04** — **Đấu nối 5 chế độ còn lại (`Learn`, `Test`, `Match`, `Write`, `Listen`) vào lõi SM-2 & `MistakeBank`**
+- [x] **P2-04** — **Đấu nối 5 chế độ còn lại (`Learn`, `Test`, `Match`, `Write`, `Listen`) vào lõi SM-2 & `MistakeBank`**
   - **Chi tiết:** Cập nhật `Learn`, `Write`, `Listen` gọi `recordSrsReviewTx` (Đúng → `GOOD`/`EASY`; Sai → `AGAIN` + tự ghi `MistakeBank` `CARD`), giữ nguyên `study-matcher.ts`, gợi ý đa cấp, Override ở Write, chọn tốc độ 0.5x–1.2x ở Listen. Cập nhật `Test` & `Match` lưu `StudySession` (`domain: VOCAB`) và cộng `timeSpent` vào `DailyStats`.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (15–20 file chế độ học) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** Cả 6 chế độ học Từ vựng chạy hoàn chỉnh, ghi nhận đúng thống kê và lỗi sai.
 
-- [ ] **P2-05** — **Hỗ trợ học theo tập thẻ mục tiêu (`?mode=due`, `?mode=mistakes`, `?cardIds=...`)**
+- [x] **P2-05** — **Hỗ trợ học theo tập thẻ mục tiêu (`?mode=due`, `?mode=mistakes`, `?cardIds=...`)**
   - **Chi tiết:** Nâng cấp màn hình chọn chế độ `/study/[setId]` và các trang chế độ học (hoặc thêm route `/study/session/[mode]` dùng chung khi ôn thẻ xuyên suốt nhiều bộ thẻ từ Lịch ôn tập `/calendar` hoặc Sổ lỗi sai `/mistakes`) để nạp đúng danh sách thẻ đến hạn / thẻ sai thay vì khởi tạo lại toàn bộ bộ thẻ như lỗi cũ.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (5–8 file) | **Model khuyến nghị:** `Neon Medium`
   - **Hoàn thành khi:** Bấm ôn tập từ `/calendar` hoặc `/mistakes` mở đúng chính xác các thẻ cần ôn.
 
-- [ ] **P2-06** — **Rà soát & tinh chỉnh Hooks TTS (`useTTS`, `useAudioPronounce`) đọc từ `AppSettings`**
+- [x] **P2-06** — **Rà soát & tinh chỉnh Hooks TTS (`useTTS`, `useAudioPronounce`) đọc từ `AppSettings`**
   - **Chi tiết:** Đọc mặc định `ttsRate`, `ttsVoice`, `autoPlayAudio`, `keyboardShortcuts` từ `AppSettings` (thay vì `useAuthStore.user.settings`), cung cấp context dùng chung nhẹ phía client.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Nhẹ–Vừa (4–6 file) | **Model khuyến nghị:** `Flash / Neon Low`
   - **Hoàn thành khi:** Thay đổi cấu hình TTS / phím tắt ở `/settings` áp dụng tức thì cho các màn hình học.

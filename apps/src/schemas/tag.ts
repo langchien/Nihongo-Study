@@ -31,7 +31,6 @@ export const TagResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   color: z.string(),
-  userId: z.string(),
   cardCount: z.number().optional().default(0),
   createdAt: z.union([z.date(), z.string()]),
   updatedAt: z.union([z.date(), z.string()]),

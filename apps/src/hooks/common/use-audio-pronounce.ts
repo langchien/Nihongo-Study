@@ -2,10 +2,13 @@
 
 import * as React from "react"
 import { toast } from "sonner"
+import { useOptionalAppSettings } from "@/components/providers/app-settings-provider"
+import { isEditableTarget } from "@/lib/keyboard"
 
 export interface AudioPronounceOptions {
   defaultRate?: number
   defaultPitch?: number
+  defaultVoiceURI?: string
   shortcutKey?: string
   enabled?: boolean
 }
@@ -17,11 +20,19 @@ export interface SpeakOptions {
 }
 
 export function useAudioPronounce(options?: AudioPronounceOptions) {
+  const settings = useOptionalAppSettings()
   const [isPlaying, setIsPlaying] = React.useState(false)
   const [currentText, setCurrentText] = React.useState<string | null>(null)
-  const [rate, setRate] = React.useState(options?.defaultRate ?? 0.9)
+  const [rate, setRate] = React.useState(
+    options?.defaultRate ?? settings.ttsRate ?? 1.0
+  )
   const [pitch, setPitch] = React.useState(options?.defaultPitch ?? 1.0)
   const [voices, setVoices] = React.useState<SpeechSynthesisVoice[]>([])
+
+  // Đồng bộ tức thì khi người dùng cập nhật ttsRate ở /settings
+  React.useEffect(() => {
+    setRate(options?.defaultRate ?? settings.ttsRate ?? 1.0)
+  }, [options?.defaultRate, settings.ttsRate])
 
   // Cập nhật danh sách voices
   const updateVoices = React.useCallback(() => {
@@ -69,7 +80,6 @@ export function useAudioPronounce(options?: AudioPronounceOptions) {
 
       window.speechSynthesis.cancel()
 
-      // Làm sạch text (bỏ thẻ html, furigana ngoặc kép nếu có)
       const cleanText = text.replace(/<[^>]*>/g, "").trim()
       if (!cleanText) return
 
@@ -79,11 +89,17 @@ export function useAudioPronounce(options?: AudioPronounceOptions) {
       utterance.pitch = speakOpts?.pitch ?? pitch
 
       const allVoices = window.speechSynthesis.getVoices()
-      const targetURI = speakOpts?.voiceURI
+      const targetURI =
+        speakOpts?.voiceURI ??
+        options?.defaultVoiceURI ??
+        (settings.ttsVoice || undefined)
+
       if (targetURI) {
         const found = allVoices.find((v) => v.voiceURI === targetURI)
         if (found) utterance.voice = found
-      } else {
+      }
+
+      if (!utterance.voice) {
         const jaVoice = allVoices.find(
           (v) => v.lang === "ja-JP" || v.lang.startsWith("ja")
         )
@@ -110,19 +126,21 @@ export function useAudioPronounce(options?: AudioPronounceOptions) {
 
       window.speechSynthesis.speak(utterance)
     },
-    [rate, pitch]
+    [rate, pitch, options?.defaultVoiceURI, settings.ttsVoice]
   )
 
-  // Lắng nghe phím tắt nếu có
+  // Lắng nghe phím tắt nếu có (tôn trọng cấu hình AppSettings.keyboardShortcuts)
   React.useEffect(() => {
-    if (!options?.shortcutKey || options?.enabled === false) return
+    if (
+      !options?.shortcutKey ||
+      options?.enabled === false ||
+      !settings.keyboardShortcuts
+    ) {
+      return
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        (e.target as HTMLElement)?.isContentEditable
-      ) {
+      if (isEditableTarget(e.target)) {
         return
       }
 
@@ -136,7 +154,13 @@ export function useAudioPronounce(options?: AudioPronounceOptions) {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [options?.shortcutKey, options?.enabled, currentText, speak])
+  }, [
+    options?.shortcutKey,
+    options?.enabled,
+    settings.keyboardShortcuts,
+    currentText,
+    speak,
+  ])
 
   // Dọn dẹp khi unmount
   React.useEffect(() => {
@@ -157,5 +181,6 @@ export function useAudioPronounce(options?: AudioPronounceOptions) {
     setRate,
     pitch,
     setPitch,
+    autoPlayAudio: settings.autoPlayAudio,
   }
 }

@@ -7,14 +7,19 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 export interface MatchResultActionsProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   onRestart: () => void
 }
 
 export function MatchResultActions({
   setId,
+  exitHref,
   onRestart,
 }: MatchResultActionsProps) {
+  const backHref = exitHref || (setId ? `/sets/${setId}` : "/library")
+  const backLabel = setId ? "Về bộ thẻ" : "Quay lại"
+
   return (
     <div className="flex flex-wrap items-center justify-center gap-3">
       <Button
@@ -26,14 +31,14 @@ export function MatchResultActions({
       </Button>
 
       <Link
-        href={`/sets/${setId}`}
+        href={backHref}
         className={cn(
           buttonVariants({ variant: "secondary" }),
           "gap-2 rounded-xl"
         )}
       >
         <BookOpen className="size-4" />
-        <span>Về bộ thẻ</span>
+        <span>{backLabel}</span>
       </Link>
     </div>
   )

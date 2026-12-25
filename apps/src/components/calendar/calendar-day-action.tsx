@@ -14,7 +14,7 @@ export function CalendarDayAction({ canStartStudy }: CalendarDayActionProps) {
     <div className="border-border/50 mt-4 border-t pt-4">
       {canStartStudy ? (
         <Button
-          render={<Link href="/study/mistakes" />}
+          render={<Link href="/study/session/flashcard?mode=due" />}
           className="w-full gap-2 rounded-2xl bg-emerald-600 py-5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
         >
           <Play className="size-4 fill-current" />

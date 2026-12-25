@@ -5,19 +5,22 @@ import { Pencil } from "lucide-react"
 import { StudySessionHeader } from "@/components/study/study-session-header"
 
 interface WriteHeaderProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   currentIndex: number
   totalCards: number
 }
 
 export function WriteHeader({
-  setId,
+  setId = "",
+  exitHref,
   currentIndex,
   totalCards,
 }: WriteHeaderProps) {
   return (
     <StudySessionHeader
       setId={setId}
+      exitHref={exitHref}
       current={currentIndex + 1}
       total={totalCards}
       progressColor="bg-amber-500"

@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterVocabMutation } from "@/lib/revalidate"
 import type { StudySet } from "@/generated/prisma/client"
 import {
   CreateSetSchema,
@@ -35,14 +34,6 @@ export async function createSetAction(input: CreateSetBody): Promise<
   >
 > {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = CreateSetSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -57,14 +48,14 @@ export async function createSetAction(input: CreateSetBody): Promise<
       validation.data
 
     if (folderId) {
-      const folder = await prisma.folder.findFirst({
-        where: { id: folderId, userId: user.id },
+      const folder = await prisma.folder.findUnique({
+        where: { id: folderId },
+        select: { id: true },
       })
       if (!folder) {
         return {
           success: false,
-          error:
-            "Thư mục đã chọn không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+          error: "Thư mục đã chọn không tồn tại.",
         }
       }
     }
@@ -76,7 +67,6 @@ export async function createSetAction(input: CreateSetBody): Promise<
         sourceLanguage: sourceLanguage || "ja",
         targetLanguage: targetLanguage || "vi",
         folderId: folderId || null,
-        userId: user.id,
         cardCount: 0,
       },
       include: {
@@ -89,8 +79,7 @@ export async function createSetAction(input: CreateSetBody): Promise<
       },
     })
 
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: newSet.id })
 
     return {
       success: true,
@@ -105,7 +94,7 @@ export async function createSetAction(input: CreateSetBody): Promise<
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi createSetAction:", error)
+    console.error("Lỗi createSetAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi tạo bộ thẻ." }
   }
 }
@@ -118,14 +107,6 @@ export async function updateSetAction(
   input: UpdateSetBody
 ): Promise<ActionResponse<StudySet>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = UpdateSetSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -136,13 +117,14 @@ export async function updateSetAction(
       }
     }
 
-    const existingSet = await prisma.studySet.findFirst({
-      where: { id, userId: user.id },
+    const existingSet = await prisma.studySet.findUnique({
+      where: { id },
+      select: { id: true },
     })
     if (!existingSet) {
       return {
         success: false,
-        error: "Không tìm thấy bộ thẻ hoặc bạn không có quyền chỉnh sửa.",
+        error: "Không tìm thấy bộ thẻ.",
       }
     }
 
@@ -150,14 +132,14 @@ export async function updateSetAction(
       validation.data
 
     if (folderId !== undefined && folderId !== null) {
-      const folder = await prisma.folder.findFirst({
-        where: { id: folderId, userId: user.id },
+      const folder = await prisma.folder.findUnique({
+        where: { id: folderId },
+        select: { id: true },
       })
       if (!folder) {
         return {
           success: false,
-          error:
-            "Thư mục chỉ định không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+          error: "Thư mục chỉ định không tồn tại.",
         }
       }
     }
@@ -181,13 +163,11 @@ export async function updateSetAction(
       },
     })
 
-    revalidatePath(`/sets/${id}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: id })
 
     return { success: true, data: updatedSet }
   } catch (error) {
-    console.error("❌ Lỗi updateSetAction:", error)
+    console.error("Lỗi updateSetAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi cập nhật bộ thẻ.",
@@ -202,21 +182,14 @@ export async function deleteSetAction(
   id: string
 ): Promise<ActionResponse<{ id: string }>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
-    const existingSet = await prisma.studySet.findFirst({
-      where: { id, userId: user.id },
+    const existingSet = await prisma.studySet.findUnique({
+      where: { id },
+      select: { id: true },
     })
     if (!existingSet) {
       return {
         success: false,
-        error: "Không tìm thấy bộ thẻ hoặc bạn không có quyền xoá.",
+        error: "Không tìm thấy bộ thẻ.",
       }
     }
 
@@ -224,12 +197,11 @@ export async function deleteSetAction(
       where: { id },
     })
 
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: id })
 
     return { success: true, data: { id } }
   } catch (error) {
-    console.error("❌ Lỗi deleteSetAction:", error)
+    console.error("Lỗi deleteSetAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi xoá bộ thẻ." }
   }
 }
@@ -242,16 +214,8 @@ export async function duplicateSetAction(
   input?: DuplicateSetBody
 ): Promise<ActionResponse<StudySet>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
-    const originalSet = await prisma.studySet.findFirst({
-      where: { id, userId: user.id },
+    const originalSet = await prisma.studySet.findUnique({
+      where: { id },
       include: {
         cards: {
           include: {
@@ -264,8 +228,7 @@ export async function duplicateSetAction(
     if (!originalSet) {
       return {
         success: false,
-        error:
-          "Không tìm thấy bộ thẻ cần nhân bản hoặc bạn không có quyền truy cập.",
+        error: "Không tìm thấy bộ thẻ cần nhân bản.",
       }
     }
 
@@ -279,7 +242,6 @@ export async function duplicateSetAction(
           sourceLanguage: originalSet.sourceLanguage,
           targetLanguage: originalSet.targetLanguage,
           folderId: originalSet.folderId,
-          userId: user.id,
           cardCount: originalSet.cards.length,
         },
       })
@@ -298,28 +260,11 @@ export async function duplicateSetAction(
             note: card.note,
             jlptLevel: card.jlptLevel,
             wordType: card.wordType,
-            radicals: card.radicals,
-            strokeCount: card.strokeCount,
-            onReading: card.onReading,
-            kunReading: card.kunReading,
-            compounds: card.compounds,
             order: card.order,
           },
         })
 
-        // Tạo SRS ban đầu cho thẻ nhân bản
-        await tx.sRSData.create({
-          data: {
-            cardId: newCard.id,
-            userId: user.id,
-            status: "New",
-            interval: 0,
-            repetitions: 0,
-            easeFactor: 2.5,
-          },
-        })
-
-        // Gán lại tags
+        // Gán lại tags (thẻ mới không có SrsProgress được hiểu mặc định là New)
         if (card.cardTags.length > 0) {
           await tx.cardTag.createMany({
             data: card.cardTags.map((ct) => ({
@@ -333,12 +278,11 @@ export async function duplicateSetAction(
       return newSet
     })
 
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: duplicatedSet.id })
 
     return { success: true, data: duplicatedSet }
   } catch (error) {
-    console.error("❌ Lỗi duplicateSetAction:", error)
+    console.error("Lỗi duplicateSetAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi nhân bản bộ thẻ.",
@@ -353,14 +297,6 @@ export async function mergeSetsAction(
   input: MergeSetsBody
 ): Promise<ActionResponse<{ mergedCardsCount: number }>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = MergeSetsSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -381,8 +317,8 @@ export async function mergeSetsAction(
       }
     }
 
-    const targetSet = await prisma.studySet.findFirst({
-      where: { id: targetSetId, userId: user.id },
+    const targetSet = await prisma.studySet.findUnique({
+      where: { id: targetSetId },
       include: {
         cards: {
           select: { order: true },
@@ -395,7 +331,7 @@ export async function mergeSetsAction(
     if (!targetSet) {
       return {
         success: false,
-        error: "Bộ thẻ đích không tồn tại hoặc bạn không có quyền truy cập.",
+        error: "Bộ thẻ đích không tồn tại.",
       }
     }
 
@@ -405,7 +341,6 @@ export async function mergeSetsAction(
     const sourceSets = await prisma.studySet.findMany({
       where: {
         id: { in: sourceSetIds },
-        userId: user.id,
       },
       include: {
         cards: {
@@ -417,8 +352,7 @@ export async function mergeSetsAction(
     if (sourceSets.length !== sourceSetIds.length) {
       return {
         success: false,
-        error:
-          "Một hoặc nhiều bộ thẻ nguồn không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+        error: "Một hoặc nhiều bộ thẻ nguồn không tồn tại.",
       }
     }
 
@@ -440,23 +374,7 @@ export async function mergeSetsAction(
               note: card.note,
               jlptLevel: card.jlptLevel,
               wordType: card.wordType,
-              radicals: card.radicals,
-              strokeCount: card.strokeCount,
-              onReading: card.onReading,
-              kunReading: card.kunReading,
-              compounds: card.compounds,
               order: currentOrder++,
-            },
-          })
-
-          await tx.sRSData.create({
-            data: {
-              cardId: newCard.id,
-              userId: user.id,
-              status: "New",
-              interval: 0,
-              repetitions: 0,
-              easeFactor: 2.5,
             },
           })
 
@@ -482,20 +400,18 @@ export async function mergeSetsAction(
 
       if (deleteSources) {
         await tx.studySet.deleteMany({
-          where: { id: { in: sourceSetIds }, userId: user.id },
+          where: { id: { in: sourceSetIds } },
         })
       }
 
       return { mergedCardsCount }
     })
 
-    revalidatePath(`/sets/${targetSetId}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: targetSetId })
 
     return { success: true, data: result }
   } catch (error) {
-    console.error("❌ Lỗi mergeSetsAction:", error)
+    console.error("Lỗi mergeSetsAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi gộp bộ thẻ." }
   }
 }
@@ -503,22 +419,12 @@ export async function mergeSetsAction(
 /**
  * Server Action: Lấy danh sách bộ thẻ kèm phân trang và tìm kiếm
  */
-export async function getUserSetsAction(
-  options: Omit<GetSetsOptions, "userId"> = {}
-) {
+export async function getUserSetsAction(options: GetSetsOptions = {}) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để xem danh sách bộ thẻ.",
-      }
-    }
-
-    const data = await getSets({ ...options, userId: user.id })
+    const data = await getSets(options)
     return { success: true, data }
   } catch (error) {
-    console.error("❌ Lỗi getUserSetsAction:", error)
+    console.error("Lỗi getUserSetsAction:", error)
     return { success: false, error: "Đã xảy ra lỗi khi tải danh sách bộ thẻ." }
   }
 }

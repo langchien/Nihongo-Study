@@ -51,6 +51,7 @@ export function useCardForm({
       CreateCardSchema
     ) as unknown as Resolver<CreateCardBody>,
     defaultValues: {
+      studySetId,
       term: "",
       reading: "",
       definition: "",
@@ -61,11 +62,7 @@ export function useCardForm({
       note: "",
       jlptLevel: null,
       wordType: null,
-      radicals: "",
-      strokeCount: null,
-      onReading: "",
-      kunReading: "",
-      compounds: "",
+      order: 0,
       tagIds: [],
     },
   })
@@ -83,11 +80,12 @@ export function useCardForm({
     }
   }, [open])
 
-  // Reset và nạp dữ liệu khi editCard hoặc trạng thái open thay đổi
+  // Reset và nạp dữ liệu khi editCard, studySetId hoặc trạng thái open thay đổi
   React.useEffect(() => {
     if (open) {
       if (editCard) {
         reset({
+          studySetId: editCard.studySetId || studySetId,
           term: editCard.term || "",
           reading: editCard.reading || "",
           definition: editCard.definition || "",
@@ -98,11 +96,7 @@ export function useCardForm({
           note: editCard.note || "",
           jlptLevel: (editCard.jlptLevel as JLPTLevel) || null,
           wordType: (editCard.wordType as WordType) || null,
-          radicals: editCard.radicals || "",
-          strokeCount: editCard.strokeCount ?? null,
-          onReading: editCard.onReading || "",
-          kunReading: editCard.kunReading || "",
-          compounds: editCard.compounds || "",
+          order: 0,
           tagIds: editCard.tags?.map((t) => t.id) || [],
         })
         setSelectedTags(editCard.tags || [])
@@ -110,6 +104,7 @@ export function useCardForm({
         setImageFile(null)
       } else {
         reset({
+          studySetId,
           term: "",
           reading: "",
           definition: "",
@@ -120,11 +115,7 @@ export function useCardForm({
           note: "",
           jlptLevel: null,
           wordType: null,
-          radicals: "",
-          strokeCount: null,
-          onReading: "",
-          kunReading: "",
-          compounds: "",
+          order: 0,
           tagIds: [],
         })
         setSelectedTags([])
@@ -133,7 +124,7 @@ export function useCardForm({
       }
       setActiveTab("basic")
     }
-  }, [open, editCard, reset])
+  }, [open, editCard, studySetId, reset])
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -199,10 +190,6 @@ export function useCardForm({
           ...data,
           studySetId,
           tagIds: selectedTags.map((t) => t.id),
-          strokeCount:
-            data.strokeCount === null || isNaN(Number(data.strokeCount))
-              ? null
-              : Number(data.strokeCount),
         }
 
         const res = isEditing

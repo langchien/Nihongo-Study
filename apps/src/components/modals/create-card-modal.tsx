@@ -16,7 +16,6 @@ import { useCardForm } from "@/hooks/sets"
 import {
   CardFormBasicTab,
   CardFormDetailsTab,
-  CardFormKanjiTab,
 } from "@/components/modals/card-form"
 import type { EditCardItem } from "@/types/card-form"
 
@@ -70,7 +69,7 @@ export function CreateCardModal({
       <DialogContent size="xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+            <div className="bg-warning/10 text-warning flex size-9 items-center justify-center rounded-xl">
               <Sparkles className="size-5" />
             </div>
             <div>
@@ -86,10 +85,9 @@ export function CreateCardModal({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-2">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="basic">1. Cơ bản (Bắt buộc)</TabsTrigger>
-            <TabsTrigger value="details">2. Chi tiết & Ảnh</TabsTrigger>
-            <TabsTrigger value="kanji">3. Hán tự (Kanji)</TabsTrigger>
+            <TabsTrigger value="details">2. Chi tiết &amp; Ảnh</TabsTrigger>
           </TabsList>
 
           <form
@@ -117,9 +115,6 @@ export function CreateCardModal({
               onImageChange={handleImageChange}
               onRemoveImage={handleRemoveImage}
             />
-
-            {/* TAB 3: Hán tự (Kanji) */}
-            <CardFormKanjiTab register={register} />
 
             <DialogFooter>
               <Button

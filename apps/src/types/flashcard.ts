@@ -1,3 +1,5 @@
+import type { SrsState } from "@/lib/srs/sm2"
+
 export interface FlashcardItem {
   id: string
   studySetId: string
@@ -11,12 +13,12 @@ export interface FlashcardItem {
   note?: string | null
   jlptLevel?: string | null
   wordType?: string | null
-  radicals?: string | null
-  strokeCount?: number | null
-  onReading?: string | null
-  kunReading?: string | null
-  compounds?: string | null
   tags?: Array<{ id: string; name: string; color: string }>
+  studySet?: {
+    id: string
+    name: string
+  } | null
+  srs?: SrsState | null
   srsData?: {
     status: string
     easeFactor: number

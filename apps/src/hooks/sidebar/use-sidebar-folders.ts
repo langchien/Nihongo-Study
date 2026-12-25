@@ -31,6 +31,14 @@ export function useSidebarFolders() {
     fetchFolders()
   }, [fetchFolders])
 
+  React.useEffect(() => {
+    const handleRefresh = () => {
+      fetchFolders()
+    }
+    window.addEventListener("refresh-folders", handleRefresh)
+    return () => window.removeEventListener("refresh-folders", handleRefresh)
+  }, [fetchFolders])
+
   const toggleFolder = React.useCallback((id: string, e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()

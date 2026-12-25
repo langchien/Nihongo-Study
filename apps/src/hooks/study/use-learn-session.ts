@@ -10,6 +10,11 @@ import {
   answerCardAction,
   endStudySessionAction,
 } from "@/actions/study"
+import {
+  parseStudySessionParams,
+  resolveStudyExitHref,
+} from "@/lib/study/session-params"
+import type { SrsGrade } from "@/lib/srs/sm2"
 import type {
   LearnCardItem,
   LearnQuestionType,
@@ -17,17 +22,28 @@ import type {
 } from "@/types/learn"
 
 interface UseLearnSessionProps {
-  setId: string
+  setId?: string
 }
 
 export function useLearnSession({ setId }: UseLearnSessionProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const isReverse = searchParams.get("reverse") === "true"
-  const isShuffleParam = searchParams.get("shuffle") !== "false"
-  const statusParam = searchParams.get("status") || "All"
-  const tagParam = searchParams.get("tag")
+  const parsedParams = React.useMemo(
+    () => parseStudySessionParams(searchParams, { defaultShuffle: true }),
+    [searchParams]
+  )
+  const effectiveSetId = setId ?? parsedParams.setId ?? undefined
+  const exitHref = React.useMemo(
+    () =>
+      resolveStudyExitHref({
+        setId: effectiveSetId,
+        targetMode: parsedParams.targetMode,
+        tagId: parsedParams.tagId,
+      }),
+    [effectiveSetId, parsedParams.targetMode, parsedParams.tagId]
+  )
+  const isReverse = parsedParams.reverse
 
   const { speak } = useTTS()
 
@@ -159,14 +175,16 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
 
     try {
       const res = await startStudySessionAction({
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Learn",
-        shuffle: isShuffleParam,
+        targetMode: parsedParams.targetMode,
+        cardIds:
+          parsedParams.cardIds.length > 0 ? parsedParams.cardIds : undefined,
+        scopeLabel: parsedParams.scopeLabel,
+        shuffle: parsedParams.shuffle,
         reverse: isReverse,
-        filterByStatus:
-          (statusParam as "New" | "Learning" | "Review" | "Mastered" | "All") ||
-          "All",
-        filterByTags: tagParam ? [tagParam] : [],
+        filterByStatus: parsedParams.status,
+        filterByTags: parsedParams.tagId ? [parsedParams.tagId] : [],
       })
 
       if (res.success && res.data) {
@@ -177,7 +195,9 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
         setSessionId(res.data.session.id)
 
         if (cardsData.length > 0) {
-          if (cardsData[0].studySet?.name) {
+          if (parsedParams.scopeLabel) {
+            setSetName(parsedParams.scopeLabel)
+          } else if (cardsData[0].studySet?.name) {
             setSetName(cardsData[0].studySet.name)
           }
           const firstQ = generateQuestion(cardsData[0], cardsData, isReverse)
@@ -185,7 +205,7 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
         }
       } else {
         toast.error(res.error || "Không thể tải danh sách câu hỏi.")
-        router.push(`/sets/${setId}`)
+        router.push(exitHref)
       }
     } catch (err) {
       console.error("Error loading learn session:", err)
@@ -195,20 +215,24 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
       cardStartTimeRef.current = Date.now()
     }
   }, [
-    setId,
+    effectiveSetId,
+    parsedParams.targetMode,
+    parsedParams.cardIds,
+    parsedParams.scopeLabel,
+    parsedParams.shuffle,
+    parsedParams.status,
+    parsedParams.tagId,
     router,
+    exitHref,
     isReverse,
     generateQuestion,
-    isShuffleParam,
-    statusParam,
-    tagParam,
   ])
 
   React.useEffect(() => {
     initSession()
   }, [initSession])
 
-  // Xử lý nộp câu trả lời
+  // Xử lý nộp câu trả lời và ghi nhận vào lõi SM-2 + MistakeBank
   const handleSelectAnswer = React.useCallback(
     async (userAnswer: string, isCorrectAnswer: boolean) => {
       if (showFeedback || !currentQuestion) return
@@ -222,6 +246,11 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
       setShowFeedback(true)
 
       const card = currentQuestion.card
+      const grade: SrsGrade = isCorrectAnswer
+        ? timeTaken <= 3 && writtenFailedAttempts === 0
+          ? "EASY"
+          : "GOOD"
+        : "AGAIN"
 
       if (isCorrectAnswer) {
         setCorrectCardIds((prev) => new Set(prev).add(card.id))
@@ -235,6 +264,7 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
           sessionId: sessionId || undefined,
           cardId: card.id,
           isCorrect: isCorrectAnswer,
+          grade,
           userAnswer,
           timeTaken,
         })
@@ -242,7 +272,7 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
         console.error("Error recording answer:", err)
       }
     },
-    [showFeedback, currentQuestion, speak, sessionId]
+    [showFeedback, currentQuestion, writtenFailedAttempts, speak, sessionId]
   )
 
   // Kiểm tra câu trả lời dạng Written
@@ -252,7 +282,7 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
     const isMatch = isStudyAnswerCorrect({
       userAnswer: writtenAnswer,
       card: currentQuestion.card,
-      isReverse: false, // Luôn so khớp tiếng Nhật (hỗ trợ Kanji & Hiragana)
+      isReverse: false,
     })
 
     if (isMatch) {
@@ -281,7 +311,6 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
     const currentCard = currentQuestion.card
     const nextQueue = [...queue.slice(1)]
 
-    // Nếu trả lời sai, thêm thẻ này vào cuối hàng đợi để học lại!
     if (!isCurrentCorrect) {
       nextQueue.push(currentCard)
     }
@@ -309,8 +338,9 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
 
       endStudySessionAction({
         sessionId: sessionId || undefined,
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Learn",
+        scopeLabel: parsedParams.scopeLabel,
         duration: totalSecs,
         totalCards: total,
         correctCards: correctCount,
@@ -330,10 +360,13 @@ export function useLearnSession({ setId }: UseLearnSessionProps) {
     correctCardIds.size,
     incorrectCardIds.size,
     sessionId,
-    setId,
+    effectiveSetId,
+    parsedParams.scopeLabel,
   ])
 
   return {
+    effectiveSetId,
+    exitHref,
     allCards,
     queue,
     setName,

@@ -9,6 +9,9 @@ export const StudyModeEnum = z.enum(STUDY_MODES)
 export const StartSessionSchema = z.object({
   studySetId: z.string().optional().nullable(),
   mode: StudyModeEnum,
+  targetMode: z.enum(["all", "due", "mistakes"]).optional().default("all"),
+  cardIds: z.array(z.string()).optional(),
+  scopeLabel: z.string().trim().max(120).optional().nullable(),
   shuffle: z.boolean().default(false),
   reverse: z.boolean().optional().default(false),
   filterByStatus: z
@@ -27,6 +30,7 @@ export const AnswerQuestionSchema = z.object({
   sessionId: z.string().optional(),
   cardId: z.string().min(1),
   isCorrect: z.boolean(),
+  grade: z.enum(["AGAIN", "HARD", "GOOD", "EASY"]).optional(),
   userAnswer: z.string().optional(),
   timeTaken: z.number().int().min(0).default(0), // giây
 })
@@ -40,6 +44,7 @@ export const EndSessionSchema = z.object({
   sessionId: z.string().optional(),
   studySetId: z.string().optional().nullable(),
   mode: StudyModeEnum,
+  scopeLabel: z.string().trim().max(120).optional().nullable(),
   duration: z.number().int().min(0), // giây
   totalCards: z.number().int().min(0),
   correctCards: z.number().int().min(0),
@@ -54,8 +59,9 @@ export type EndSessionBody = z.infer<typeof EndSessionSchema>
  */
 export const SessionResponseSchema = z.object({
   id: z.string(),
-  userId: z.string(),
+  domain: z.enum(["VOCAB", "KANJI"]).optional(),
   studySetId: z.string().nullable().optional(),
+  scopeLabel: z.string().nullable().optional(),
   mode: StudyModeEnum,
   startedAt: z.union([z.date(), z.string()]),
   endedAt: z.union([z.date(), z.string()]).nullable().optional(),

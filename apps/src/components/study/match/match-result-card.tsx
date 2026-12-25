@@ -6,7 +6,8 @@ import { MatchResultStats } from "./match-result-stats"
 import { MatchResultActions } from "./match-result-actions"
 
 interface MatchResultCardProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   secondsFormatted: string
   totalPairs: number
   penaltyCount: number
@@ -17,6 +18,7 @@ interface MatchResultCardProps {
 
 export function MatchResultCard({
   setId,
+  exitHref,
   secondsFormatted,
   totalPairs,
   penaltyCount,
@@ -35,7 +37,7 @@ export function MatchResultCard({
         personalBestSecs={personalBestSecs}
       />
 
-      <MatchResultActions setId={setId} onRestart={onRestart} />
+      <MatchResultActions setId={setId} exitHref={exitHref} onRestart={onRestart} />
     </div>
   )
 }

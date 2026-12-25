@@ -1,16 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { useAuthStore } from "@/stores/useAuthStore"
+import { useOptionalAppSettings } from "@/components/providers/app-settings-provider"
+import { isEditableTarget } from "@/lib/keyboard"
 
 export interface ShortcutHandlers {
   onFlip?: () => void
   onPrev?: () => void
   onNext?: () => void
   onAnswerAgain?: () => void
-  onAnswerGood?: () => void
   onAnswerHard?: () => void
+  onAnswerGood?: () => void
   onAnswerEasy?: () => void
+  onUndo?: () => void
+  onEscape?: () => void
   onShuffle?: () => void
   onReverse?: () => void
   onSpeak?: () => void
@@ -31,9 +34,10 @@ export const DEFAULT_SHORTCUTS: Record<string, string> = {
   prev: "ArrowLeft",
   next: "ArrowRight",
   answerAgain: "1",
-  answerGood: "2",
-  answerHard: "3",
+  answerHard: "2",
+  answerGood: "3",
   answerEasy: "4",
+  undo: "z",
   shuffle: "s",
   reverse: "r",
   speak: "a",
@@ -48,126 +52,139 @@ export function useKeyboardShortcuts(
   }
 ) {
   const { enabled = true, ignoreInputs = true } = options ?? {}
-  const { user } = useAuthStore()
+  const settings = useOptionalAppSettings()
+  const activeEnabled = enabled && settings.keyboardShortcuts
 
-  // Kiểm tra user có tắt keyboardShortcuts trong settings không
-  const isEnabledInSettings =
-    user?.settings && typeof user.settings === "object"
-      ? (user.settings as Record<string, unknown>).keyboardShortcuts !== false
-      : true
-
-  const activeEnabled = enabled && isEnabledInSettings
+  const handlersRef = React.useRef(handlers)
+  React.useEffect(() => {
+    handlersRef.current = handlers
+  }, [handlers])
 
   React.useEffect(() => {
     if (!activeEnabled) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Bỏ qua nếu đang gõ trong input, textarea hoặc contenteditable
-      if (
-        ignoreInputs &&
-        (e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement ||
-          (e.target as HTMLElement)?.isContentEditable)
-      ) {
+      if (e.defaultPrevented || e.repeat) return
+
+      if (ignoreInputs && isEditableTarget(e.target)) {
         return
       }
 
-      // Giữ nguyên các tổ hợp phím hệ thống như Ctrl+C, Ctrl+V, v.v. (trừ trường hợp muốn bắt riêng)
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return
       }
 
-      // 1. Phím hiển thị Cheatsheet: '?' (Shift + /)
+      const h = handlersRef.current
+
+      // Esc: thoát chế độ xem lại / đóng overlay con
+      if (e.code === "Escape") {
+        if (h.onEscape) {
+          e.preventDefault()
+          h.onEscape()
+          return
+        }
+      }
+
+      // '?': mở bảng phím tắt
       if (e.key === "?" || (e.shiftKey && e.code === "Slash")) {
-        if (handlers.onOpenCheatsheet) {
+        if (h.onOpenCheatsheet) {
           e.preventDefault()
-          handlers.onOpenCheatsheet()
+          h.onOpenCheatsheet()
           return
         }
       }
 
-      // 2. Space: Flip hoặc Confirm
+      // Space: Flip hoặc Confirm
       if (e.code === "Space") {
-        if (handlers.onFlip) {
+        if (h.onFlip) {
           e.preventDefault()
-          handlers.onFlip()
+          h.onFlip()
           return
         }
       }
 
-      // 3. ArrowLeft / ArrowRight
+      // ArrowLeft / ArrowRight
       if (e.code === "ArrowLeft") {
-        if (handlers.onPrev) {
+        if (h.onPrev) {
           e.preventDefault()
-          handlers.onPrev()
+          h.onPrev()
           return
         }
       }
 
       if (e.code === "ArrowRight") {
-        if (handlers.onNext) {
+        if (h.onNext) {
           e.preventDefault()
-          handlers.onNext()
+          h.onNext()
           return
         }
       }
 
-      // 4. Số 1, 2, 3, 4 đánh giá kết quả
+      // Số 1-4 theo chuẩn SM-2: 1=Quên (AGAIN), 2=Khó (HARD), 3=Được (GOOD), 4=Dễ (EASY)
       if (e.code === "Digit1" || e.code === "Numpad1" || e.key === "1") {
-        if (handlers.onAnswerAgain) {
+        if (h.onAnswerAgain) {
           e.preventDefault()
-          handlers.onAnswerAgain()
+          h.onAnswerAgain()
           return
         }
       }
 
       if (e.code === "Digit2" || e.code === "Numpad2" || e.key === "2") {
-        if (handlers.onAnswerGood) {
+        if (h.onAnswerHard) {
           e.preventDefault()
-          handlers.onAnswerGood()
+          h.onAnswerHard()
           return
         }
       }
 
       if (e.code === "Digit3" || e.code === "Numpad3" || e.key === "3") {
-        if (handlers.onAnswerHard) {
+        if (h.onAnswerGood) {
           e.preventDefault()
-          handlers.onAnswerHard()
+          h.onAnswerGood()
           return
         }
       }
 
       if (e.code === "Digit4" || e.code === "Numpad4" || e.key === "4") {
-        if (handlers.onAnswerEasy) {
+        if (h.onAnswerEasy) {
           e.preventDefault()
-          handlers.onAnswerEasy()
+          h.onAnswerEasy()
           return
         }
       }
 
-      // 5. Phím S (Shuffle)
+      // Phím Z (Undo)
+      if (e.code === "KeyZ" || e.key.toLowerCase() === "z") {
+        if (h.onUndo) {
+          e.preventDefault()
+          h.onUndo()
+          return
+        }
+      }
+
+      // Phím S (Shuffle)
       if (e.code === "KeyS" || e.key.toLowerCase() === "s") {
-        if (handlers.onShuffle) {
+        if (h.onShuffle) {
           e.preventDefault()
-          handlers.onShuffle()
+          h.onShuffle()
           return
         }
       }
 
-      // 6. Phím R (Reverse)
+      // Phím R (Reverse)
       if (e.code === "KeyR" || e.key.toLowerCase() === "r") {
-        if (handlers.onReverse) {
+        if (h.onReverse) {
           e.preventDefault()
-          handlers.onReverse()
+          h.onReverse()
           return
         }
       }
 
-      // 7. Phím A (Audio TTS)
+      // Phím A (Audio TTS)
       if (e.code === "KeyA" || e.key.toLowerCase() === "a") {
-        if (handlers.onSpeak) {
+        if (h.onSpeak) {
           e.preventDefault()
-          handlers.onSpeak()
+          h.onSpeak()
           return
         }
       }
@@ -175,5 +192,5 @@ export function useKeyboardShortcuts(
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [activeEnabled, ignoreInputs, handlers])
+  }, [activeEnabled, ignoreInputs])
 }

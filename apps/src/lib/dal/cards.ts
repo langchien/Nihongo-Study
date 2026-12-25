@@ -6,6 +6,7 @@ import type {
   WordType,
   CardStatus,
 } from "@/generated/prisma/client"
+import type { SrsState } from "@/lib/srs/sm2"
 
 export interface GetCardsOptions {
   search?: string
@@ -15,14 +16,60 @@ export interface GetCardsOptions {
   srsStatus?: string
 }
 
+function mapCardSrs(
+  srs: {
+    status: CardStatus
+    ease: number
+    intervalDays: number
+    repetitions: number
+    lapses: number
+    correctCount: number
+    incorrectCount: number
+    dueAt: Date
+    lastReviewedAt: Date | null
+  } | null
+): {
+  srs: SrsState | null
+  srsData: {
+    status: CardStatus
+    interval: number
+    repetitions: number
+    easeFactor: number
+    nextReview: Date
+  } | null
+} {
+  if (!srs) return { srs: null, srsData: null }
+  return {
+    srs: {
+      status: srs.status,
+      ease: srs.ease,
+      intervalDays: srs.intervalDays,
+      repetitions: srs.repetitions,
+      lapses: srs.lapses,
+      correctCount: srs.correctCount,
+      incorrectCount: srs.incorrectCount,
+      dueAt: srs.dueAt.toISOString(),
+      lastReviewedAt: srs.lastReviewedAt
+        ? srs.lastReviewedAt.toISOString()
+        : null,
+    },
+    srsData: {
+      status: srs.status,
+      interval: srs.intervalDays,
+      repetitions: srs.repetitions,
+      easeFactor: srs.ease,
+      nextReview: srs.dueAt,
+    },
+  }
+}
+
 /**
  * Lấy danh sách thẻ trong bộ thẻ theo các tiêu chí lọc (Cached per request)
  */
 export const getCardsBySetId = cache(
-  async (setId: string, userId: string, options: GetCardsOptions = {}) => {
-    // Kiểm tra quyền sở hữu bộ thẻ
-    const studySet = await prisma.studySet.findFirst({
-      where: { id: setId, userId },
+  async (setId: string, options: GetCardsOptions = {}) => {
+    const studySet = await prisma.studySet.findUnique({
+      where: { id: setId },
       select: { id: true },
     })
 
@@ -58,11 +105,21 @@ export const getCardsBySetId = cache(
     }
 
     if (srsStatus) {
-      where.srsData = {
-        some: {
-          userId,
-          status: srsStatus as CardStatus,
-        },
+      if (srsStatus === "New") {
+        where.AND = [
+          {
+            OR: [
+              { srsProgress: { is: null } },
+              { srsProgress: { is: { status: "New" } } },
+            ],
+          },
+        ]
+      } else {
+        where.srsProgress = {
+          is: {
+            status: srsStatus as CardStatus,
+          },
+        }
       }
     }
 
@@ -81,60 +138,38 @@ export const getCardsBySetId = cache(
             },
           },
         },
-        srsData: {
-          where: { userId },
-          take: 1,
-        },
+        srsProgress: true,
       },
     })
 
-    return cards.map((card) => {
-      const srs = card.srsData[0] || null
-      return {
-        id: card.id,
-        studySetId: card.studySetId,
-        term: card.term,
-        reading: card.reading,
-        definition: card.definition,
-        example: card.example,
-        exampleTranslation: card.exampleTranslation,
-        imageUrl: card.imageUrl,
-        audioUrl: card.audioUrl,
-        note: card.note,
-        jlptLevel: card.jlptLevel,
-        wordType: card.wordType,
-        radicals: card.radicals,
-        strokeCount: card.strokeCount,
-        onReading: card.onReading,
-        kunReading: card.kunReading,
-        compounds: card.compounds,
-        order: card.order,
-        createdAt: card.createdAt,
-        updatedAt: card.updatedAt,
-        tags: card.cardTags.map((ct) => ct.tag),
-        srsData: srs
-          ? {
-              status: srs.status,
-              interval: srs.interval,
-              repetitions: srs.repetitions,
-              easeFactor: srs.easeFactor,
-              nextReview: srs.nextReviewDate,
-            }
-          : null,
-      }
-    })
+    return cards.map((card) => ({
+      id: card.id,
+      studySetId: card.studySetId,
+      term: card.term,
+      reading: card.reading,
+      definition: card.definition,
+      example: card.example,
+      exampleTranslation: card.exampleTranslation,
+      imageUrl: card.imageUrl,
+      audioUrl: card.audioUrl,
+      note: card.note,
+      jlptLevel: card.jlptLevel,
+      wordType: card.wordType,
+      order: card.order,
+      createdAt: card.createdAt,
+      updatedAt: card.updatedAt,
+      tags: card.cardTags.map((ct) => ct.tag),
+      ...mapCardSrs(card.srsProgress),
+    }))
   }
 )
 
 /**
  * Lấy chi tiết một thẻ học theo ID
  */
-export const getCardById = cache(async (cardId: string, userId: string) => {
-  const card = await prisma.card.findFirst({
-    where: {
-      id: cardId,
-      studySet: { userId },
-    },
+export const getCardById = cache(async (cardId: string) => {
+  const card = await prisma.card.findUnique({
+    where: { id: cardId },
     include: {
       cardTags: {
         include: {
@@ -147,16 +182,12 @@ export const getCardById = cache(async (cardId: string, userId: string) => {
           },
         },
       },
-      srsData: {
-        where: { userId },
-        take: 1,
-      },
+      srsProgress: true,
     },
   })
 
   if (!card) return null
 
-  const srs = card.srsData[0] || null
   return {
     id: card.id,
     studySetId: card.studySetId,
@@ -170,23 +201,10 @@ export const getCardById = cache(async (cardId: string, userId: string) => {
     note: card.note,
     jlptLevel: card.jlptLevel,
     wordType: card.wordType,
-    radicals: card.radicals,
-    strokeCount: card.strokeCount,
-    onReading: card.onReading,
-    kunReading: card.kunReading,
-    compounds: card.compounds,
     order: card.order,
     createdAt: card.createdAt,
     updatedAt: card.updatedAt,
     tags: card.cardTags.map((ct) => ct.tag),
-    srsData: srs
-      ? {
-          status: srs.status,
-          interval: srs.interval,
-          repetitions: srs.repetitions,
-          easeFactor: srs.easeFactor,
-          nextReview: srs.nextReviewDate,
-        }
-      : null,
+    ...mapCardSrs(card.srsProgress),
   }
 })

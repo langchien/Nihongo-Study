@@ -19,8 +19,27 @@ export function useSetCardOperations({ cards }: UseSetCardOperationsProps) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
 
-  // Tìm kiếm thẻ
+  // Tìm kiếm & bộ lọc thẻ
   const [searchCard, setSearchCard] = React.useState("")
+  const [filterJlpt, setFilterJlpt] = React.useState("All")
+  const [filterWordType, setFilterWordType] = React.useState("All")
+  const [filterTagId, setFilterTagId] = React.useState("All")
+  const [filterStatus, setFilterStatus] = React.useState("All")
+
+  const hasActiveFilters =
+    filterJlpt !== "All" ||
+    filterWordType !== "All" ||
+    filterTagId !== "All" ||
+    filterStatus !== "All" ||
+    searchCard.trim() !== ""
+
+  const resetFilters = React.useCallback(() => {
+    setSearchCard("")
+    setFilterJlpt("All")
+    setFilterWordType("All")
+    setFilterTagId("All")
+    setFilterStatus("All")
+  }, [])
 
   // Tái sử dụng Shared Hook: useBatchSelection
   const {
@@ -176,21 +195,53 @@ export function useSetCardOperations({ cards }: UseSetCardOperationsProps) {
     })
   }, [selectedCardIds, selectedTagIdForBulk, clearSelection, router])
 
-  // Lọc thẻ theo từ khóa tìm kiếm
+  // Lọc thẻ kết hợp tìm kiếm + JLPT + WordType + Tag + CardStatus
   const filteredCards = React.useMemo(() => {
-    if (!searchCard.trim()) return cards
     const q = searchCard.toLowerCase().trim()
-    return cards.filter(
-      (c) =>
-        c.term.toLowerCase().includes(q) ||
-        c.reading.toLowerCase().includes(q) ||
-        c.definition.toLowerCase().includes(q)
-    )
-  }, [cards, searchCard])
+    return cards.filter((c) => {
+      if (
+        q &&
+        !c.term.toLowerCase().includes(q) &&
+        !c.reading.toLowerCase().includes(q) &&
+        !c.definition.toLowerCase().includes(q)
+      ) {
+        return false
+      }
+      if (filterJlpt !== "All" && c.jlptLevel !== filterJlpt) {
+        return false
+      }
+      if (filterWordType !== "All" && c.wordType !== filterWordType) {
+        return false
+      }
+      if (
+        filterTagId !== "All" &&
+        !c.tags.some((t) => t.id === filterTagId)
+      ) {
+        return false
+      }
+      if (filterStatus !== "All") {
+        const status = c.srsData?.status ?? "New"
+        if (status !== filterStatus) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [cards, searchCard, filterJlpt, filterWordType, filterTagId, filterStatus])
 
   return {
     searchCard,
     setSearchCard,
+    filterJlpt,
+    setFilterJlpt,
+    filterWordType,
+    setFilterWordType,
+    filterTagId,
+    setFilterTagId,
+    filterStatus,
+    setFilterStatus,
+    hasActiveFilters,
+    resetFilters,
     filteredCards,
     selectedCardIds,
     toggleSelectAll,

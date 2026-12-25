@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterVocabMutation } from "@/lib/revalidate"
 import type { Card } from "@/generated/prisma/client"
 import {
   CreateCardSchema,
@@ -19,14 +18,6 @@ export async function createCardAction(
   input: CreateCardBody
 ): Promise<ActionResponse<Card>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = CreateCardSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -39,8 +30,8 @@ export async function createCardAction(
     const data = validation.data
     const setId = data.studySetId
 
-    const studySet = await prisma.studySet.findFirst({
-      where: { id: setId, userId: user.id },
+    const studySet = await prisma.studySet.findUnique({
+      where: { id: setId },
       include: {
         cards: {
           select: { order: true },
@@ -53,7 +44,7 @@ export async function createCardAction(
     if (!studySet) {
       return {
         success: false,
-        error: "Bộ thẻ không tồn tại hoặc bạn không có quyền thêm thẻ.",
+        error: "Bộ thẻ không tồn tại.",
       }
     }
 
@@ -69,14 +60,12 @@ export async function createCardAction(
       const existingTagsCount = await prisma.tag.count({
         where: {
           id: { in: tagIds },
-          userId: user.id,
         },
       })
       if (existingTagsCount !== tagIds.length) {
         return {
           success: false,
-          error:
-            "Một hoặc nhiều nhãn (tags) không tồn tại hoặc không thuộc quyền của bạn.",
+          error: "Một hoặc nhiều nhãn (tags) không tồn tại.",
         }
       }
     }
@@ -95,11 +84,6 @@ export async function createCardAction(
           note: data.note || null,
           jlptLevel: data.jlptLevel || null,
           wordType: data.wordType || null,
-          radicals: data.radicals || null,
-          strokeCount: data.strokeCount || null,
-          onReading: data.onReading || null,
-          kunReading: data.kunReading || null,
-          compounds: data.compounds || null,
           order: nextOrder,
         },
       })
@@ -113,17 +97,6 @@ export async function createCardAction(
         })
       }
 
-      await tx.sRSData.create({
-        data: {
-          cardId: card.id,
-          userId: user.id,
-          status: "New",
-          interval: 0,
-          repetitions: 0,
-          easeFactor: 2.5,
-        },
-      })
-
       await tx.studySet.update({
         where: { id: setId },
         data: {
@@ -134,13 +107,11 @@ export async function createCardAction(
       return card
     })
 
-    revalidatePath(`/sets/${setId}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: setId })
 
     return { success: true, data: newCard }
   } catch (error) {
-    console.error("❌ Lỗi createCardAction:", error)
+    console.error("Lỗi createCardAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi tạo thẻ học." }
   }
 }
@@ -153,14 +124,6 @@ export async function updateCardAction(
   input: UpdateCardBody
 ): Promise<ActionResponse<Card>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = UpdateCardSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -171,18 +134,15 @@ export async function updateCardAction(
       }
     }
 
-    const card = await prisma.card.findFirst({
-      where: {
-        id: cardId,
-        studySet: { userId: user.id },
-      },
-      include: { studySet: { select: { id: true } } },
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
+      select: { id: true, studySetId: true },
     })
 
     if (!card) {
       return {
         success: false,
-        error: "Không tìm thấy thẻ hoặc bạn không có quyền chỉnh sửa.",
+        error: "Không tìm thấy thẻ.",
       }
     }
 
@@ -193,7 +153,6 @@ export async function updateCardAction(
       const existingTagsCount = await prisma.tag.count({
         where: {
           id: { in: tagIds },
-          userId: user.id,
         },
       })
       if (existingTagsCount !== tagIds.length) {
@@ -220,13 +179,6 @@ export async function updateCardAction(
           ...(data.note !== undefined && { note: data.note }),
           ...(data.jlptLevel !== undefined && { jlptLevel: data.jlptLevel }),
           ...(data.wordType !== undefined && { wordType: data.wordType }),
-          ...(data.radicals !== undefined && { radicals: data.radicals }),
-          ...(data.strokeCount !== undefined && {
-            strokeCount: data.strokeCount,
-          }),
-          ...(data.onReading !== undefined && { onReading: data.onReading }),
-          ...(data.kunReading !== undefined && { kunReading: data.kunReading }),
-          ...(data.compounds !== undefined && { compounds: data.compounds }),
           ...(data.order !== undefined && { order: data.order }),
         },
       })
@@ -246,10 +198,10 @@ export async function updateCardAction(
       return updated
     })
 
-    revalidatePath(`/sets/${card.studySetId}`)
+    revalidateAfterVocabMutation({ studySetId: card.studySetId })
     return { success: true, data: updatedCard }
   } catch (error) {
-    console.error("❌ Lỗi updateCardAction:", error)
+    console.error("Lỗi updateCardAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi cập nhật thẻ." }
   }
 }
@@ -261,26 +213,15 @@ export async function deleteCardAction(
   cardId: string
 ): Promise<ActionResponse<{ id: string; studySetId: string }>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
-    const card = await prisma.card.findFirst({
-      where: {
-        id: cardId,
-        studySet: { userId: user.id },
-      },
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
       select: { id: true, studySetId: true },
     })
 
     if (!card) {
       return {
         success: false,
-        error: "Không tìm thấy thẻ hoặc bạn không có quyền xoá.",
+        error: "Không tìm thấy thẻ.",
       }
     }
 
@@ -294,13 +235,11 @@ export async function deleteCardAction(
       })
     })
 
-    revalidatePath(`/sets/${card.studySetId}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateAfterVocabMutation({ studySetId: card.studySetId })
 
     return { success: true, data: { id: cardId, studySetId: card.studySetId } }
   } catch (error) {
-    console.error("❌ Lỗi deleteCardAction:", error)
+    console.error("Lỗi deleteCardAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi xoá thẻ." }
   }
 }
@@ -312,19 +251,8 @@ export async function duplicateCardAction(
   cardId: string
 ): Promise<ActionResponse<Card>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
-    const card = await prisma.card.findFirst({
-      where: {
-        id: cardId,
-        studySet: { userId: user.id },
-      },
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
       include: {
         cardTags: true,
       },
@@ -333,8 +261,7 @@ export async function duplicateCardAction(
     if (!card) {
       return {
         success: false,
-        error:
-          "Không tìm thấy thẻ cần nhân bản hoặc bạn không có quyền truy cập.",
+        error: "Không tìm thấy thẻ cần nhân bản.",
       }
     }
 
@@ -352,23 +279,7 @@ export async function duplicateCardAction(
           note: card.note,
           jlptLevel: card.jlptLevel,
           wordType: card.wordType,
-          radicals: card.radicals,
-          strokeCount: card.strokeCount,
-          onReading: card.onReading,
-          kunReading: card.kunReading,
-          compounds: card.compounds,
           order: card.order + 1,
-        },
-      })
-
-      await tx.sRSData.create({
-        data: {
-          cardId: duplicated.id,
-          userId: user.id,
-          status: "New",
-          interval: 0,
-          repetitions: 0,
-          easeFactor: 2.5,
         },
       })
 
@@ -389,10 +300,10 @@ export async function duplicateCardAction(
       return duplicated
     })
 
-    revalidatePath(`/sets/${card.studySetId}`)
+    revalidateAfterVocabMutation({ studySetId: card.studySetId })
     return { success: true, data: newCard }
   } catch (error) {
-    console.error("❌ Lỗi duplicateCardAction:", error)
+    console.error("Lỗi duplicateCardAction:", error)
     return { success: false, error: "Đã xảy ra lỗi máy chủ khi nhân bản thẻ." }
   }
 }

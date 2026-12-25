@@ -206,7 +206,8 @@ export function AppShell({
         editFolder={editingFolder}
         defaultParentId={targetFolderId}
         onSuccess={() => {
-          window.location.reload()
+          window.dispatchEvent(new CustomEvent("refresh-folders"))
+          window.dispatchEvent(new CustomEvent("refresh-library"))
         }}
       />
 

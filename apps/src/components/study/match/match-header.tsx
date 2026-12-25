@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { StudySessionHeader } from "@/components/study/study-session-header"
 
 interface MatchHeaderProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   setName?: string
   secondsFormatted: string
   totalPairs: number
@@ -15,7 +16,8 @@ interface MatchHeaderProps {
 }
 
 export function MatchHeader({
-  setId,
+  setId = "",
+  exitHref,
   setName,
   secondsFormatted,
   totalPairs,
@@ -28,8 +30,9 @@ export function MatchHeader({
     <div className="border-border bg-card/80 rounded-2xl border p-3.5 shadow-xs backdrop-blur-md">
       <StudySessionHeader
         setId={setId}
+        exitHref={exitHref}
         setName={setName}
-        exitLabel="Về bộ thẻ"
+        exitLabel="Quay lại"
         centerContent={
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5 rounded-full bg-rose-500/10 px-3.5 py-1 text-xs font-black text-rose-600 dark:text-rose-400">

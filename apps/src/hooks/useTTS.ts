@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
+import { useOptionalAppSettings } from "@/components/providers/app-settings-provider"
 
 export interface VoiceOption {
   name: string
@@ -17,13 +18,31 @@ interface UseTTSOptions {
 }
 
 export function useTTS(options?: UseTTSOptions) {
+  const settings = useOptionalAppSettings()
+  const resolvedDefaultRate = options?.defaultRate ?? settings.ttsRate ?? 1.0
+  const resolvedDefaultVoice =
+    options?.defaultVoiceURI ?? (settings.ttsVoice || undefined)
+
   const [isPlaying, setIsPlaying] = React.useState(false)
-  const [rate, setRate] = React.useState(options?.defaultRate ?? 0.9)
+  const [rate, setRate] = React.useState(resolvedDefaultRate)
   const [pitch, setPitch] = React.useState(options?.pitch ?? 1.0)
   const [voices, setVoices] = React.useState<VoiceOption[]>([])
   const [selectedVoiceURI, setSelectedVoiceURI] = React.useState<
     string | undefined
-  >(options?.defaultVoiceURI)
+  >(resolvedDefaultVoice)
+
+  // Đồng bộ tức thì khi người dùng cập nhật ttsRate / ttsVoice ở /settings
+  React.useEffect(() => {
+    setRate(options?.defaultRate ?? settings.ttsRate ?? 1.0)
+  }, [options?.defaultRate, settings.ttsRate])
+
+  React.useEffect(() => {
+    if (options?.defaultVoiceURI !== undefined) {
+      setSelectedVoiceURI(options.defaultVoiceURI)
+    } else if (settings.ttsVoice) {
+      setSelectedVoiceURI(settings.ttsVoice)
+    }
+  }, [options?.defaultVoiceURI, settings.ttsVoice])
 
   // Tải danh sách voice tiếng Nhật
   const updateVoices = React.useCallback(() => {
@@ -41,7 +60,7 @@ export function useTTS(options?: UseTTSOptions) {
 
     setVoices(jaVoices)
 
-    // Nếu chưa chọn giọng hoặc giọng đã chọn không tồn tại, tự chọn giọng đầu tiên
+    // Nếu chưa chọn giọng, tự chọn giọng ja-JP mặc định đầu tiên
     if (jaVoices.length > 0 && !selectedVoiceURI) {
       const defaultJa = jaVoices.find((v) => v.default) || jaVoices[0]
       setSelectedVoiceURI(defaultJa.voiceURI)
@@ -81,7 +100,6 @@ export function useTTS(options?: UseTTSOptions) {
       utterance.rate = customRate ?? rate
       utterance.pitch = pitch
 
-      // Lấy danh sách giọng từ hệ thống
       const allVoices = window.speechSynthesis.getVoices()
       const targetURI = customVoiceURI ?? selectedVoiceURI
 
@@ -92,7 +110,6 @@ export function useTTS(options?: UseTTSOptions) {
         }
       }
 
-      // Nếu chưa có voice được gán, tìm voice ja-JP đầu tiên
       if (!utterance.voice) {
         const jaVoice = allVoices.find(
           (v) => v.lang === "ja-JP" || v.lang.startsWith("ja")
@@ -105,7 +122,6 @@ export function useTTS(options?: UseTTSOptions) {
       utterance.onstart = () => setIsPlaying(true)
       utterance.onend = () => setIsPlaying(false)
       utterance.onerror = (e) => {
-        // Bỏ qua lỗi canceled khi người dùng nhấn chuyển thẻ nhanh
         if (e.error !== "canceled" && e.error !== "interrupted") {
           console.error("TTS error:", e)
         }
@@ -135,5 +151,6 @@ export function useTTS(options?: UseTTSOptions) {
     voices,
     selectedVoiceURI,
     setSelectedVoiceURI,
+    autoPlayAudio: settings.autoPlayAudio,
   }
 }

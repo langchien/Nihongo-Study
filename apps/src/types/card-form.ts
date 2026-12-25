@@ -17,11 +17,6 @@ export interface EditCardItem {
   note?: string | null
   jlptLevel?: string | null
   wordType?: string | null
-  radicals?: string | null
-  strokeCount?: number | null
-  onReading?: string | null
-  kunReading?: string | null
-  compounds?: string | null
   tags?: TagItem[]
 }
 

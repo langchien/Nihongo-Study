@@ -4,10 +4,8 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { useTTS } from "@/hooks/useTTS"
-import {
-  getMistakeCardsAction,
-  startReviewMistakesAction,
-} from "@/actions/study"
+import { getMistakeCardsAction } from "@/actions/study"
+import { buildStudyQueryString } from "@/lib/study/session-params"
 import type { JLPTLevel } from "@/generated/prisma/client"
 import type { MistakeCard, MistakeReviewMode } from "@/types/mistakes"
 
@@ -70,42 +68,39 @@ export function useMistakesNotebook({
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
   }, [initialItems])
 
-  // Bắt đầu phiên ôn tập lỗi sai
+  // Điều hướng tới đúng tập thẻ lỗi sai (theo bộ thẻ hoặc xuyên bộ thẻ)
   const handleStartReviewSession = React.useCallback(async () => {
+    if (items.length === 0) {
+      toast.info("Không có thẻ nào để ôn tập.")
+      setLaunchModalOpen(false)
+      return
+    }
+
     setIsStartingReview(true)
     try {
-      const res = await startReviewMistakesAction({
-        studySetId: selectedSetId !== "all" ? selectedSetId : undefined,
-        mode: chosenMode,
-        shuffle: true,
+      const modeSlug = chosenMode.toLowerCase()
+      const useExplicitIds = selectedJLPT !== "all"
+      const qs = buildStudyQueryString({
+        targetMode: "mistakes",
+        cardIds: useExplicitIds ? items.map((c) => c.id) : undefined,
+        scopeLabel:
+          selectedJLPT !== "all"
+            ? `Lỗi sai từ vựng ${selectedJLPT}`
+            : selectedSetId !== "all"
+              ? "Lỗi sai trong bộ thẻ"
+              : "Sổ tay lỗi sai từ vựng",
       })
 
-      if (res.success && res.data) {
-        if (res.data.cards.length === 0) {
-          toast.info("Không có thẻ nào để ôn tập.")
-          return
-        }
-
-        const targetSetId =
-          selectedSetId !== "all"
-            ? selectedSetId
-            : res.data.cards[0]?.studySetId
-        if (targetSetId) {
-          router.push(`/study/${targetSetId}/${chosenMode.toLowerCase()}`)
-        } else {
-          toast.success("Khởi tạo phiên ôn lỗi sai thành công")
-        }
+      if (selectedSetId !== "all") {
+        router.push(`/study/${selectedSetId}/${modeSlug}${qs}`)
       } else {
-        toast.error(res.error || "Lỗi khi khởi tạo phiên ôn tập.")
+        router.push(`/study/session/${modeSlug}${qs}`)
       }
-    } catch (err) {
-      console.error("Error starting mistakes session:", err)
-      toast.error("Lỗi kết nối máy chủ.")
     } finally {
       setIsStartingReview(false)
       setLaunchModalOpen(false)
     }
-  }, [selectedSetId, chosenMode, router])
+  }, [items, selectedSetId, selectedJLPT, chosenMode, router])
 
   return {
     items,

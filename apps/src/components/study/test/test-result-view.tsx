@@ -16,7 +16,8 @@ import { TestReviewList } from "./test-review-list"
 import type { TestQuestion } from "@/hooks/study/use-test-engine"
 
 interface TestResultViewProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   score: number
   correctCount: number
   incorrectCount: number
@@ -27,6 +28,7 @@ interface TestResultViewProps {
 
 export function TestResultView({
   setId,
+  exitHref,
   score,
   correctCount,
   incorrectCount,
@@ -147,11 +149,11 @@ export function TestResultView({
           </Button>
 
           <Link
-            href={`/sets/${setId}`}
+            href={exitHref || (setId ? `/sets/${setId}` : "/library")}
             className="border-border bg-secondary text-secondary-foreground hover:bg-secondary/80 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors"
           >
             <BookOpen className="size-4" />
-            <span>Về bộ thẻ</span>
+            <span>{setId ? "Về bộ thẻ" : "Quay lại"}</span>
           </Link>
         </div>
       </div>

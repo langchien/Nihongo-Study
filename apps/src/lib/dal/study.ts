@@ -1,7 +1,8 @@
 import { cache } from "react"
 import { prisma } from "@/lib/prisma"
-import type { Prisma, JLPTLevel } from "@/generated/prisma/client"
+import type { Prisma, JLPTLevel, CardStatus } from "@/generated/prisma/client"
 import type { StartSessionBody } from "@/schemas/session"
+import type { SrsState } from "@/lib/srs/sm2"
 
 export interface StudyCardItem {
   id: string
@@ -16,19 +17,16 @@ export interface StudyCardItem {
   note?: string | null
   jlptLevel?: string | null
   wordType?: string | null
-  radicals?: string | null
-  strokeCount?: number | null
-  onReading?: string | null
-  kunReading?: string | null
-  compounds?: string | null
   order: number
   tags: Array<{ id: string; name: string; color: string }>
+  srs: SrsState | null
   srsData: {
     id?: string
-    status: string
+    status: CardStatus
     easeFactor: number
     interval: number
     repetitions: number
+    lapses: number
     correctCount: number
     incorrectCount: number
     nextReviewDate?: Date | null
@@ -39,14 +37,80 @@ export interface StudyCardItem {
   } | null
 }
 
+function getEndOfToday(now: Date = new Date()): Date {
+  const end = new Date(now)
+  end.setHours(23, 59, 59, 999)
+  return end
+}
+
+function mapProgressRow(
+  srs: {
+    id: string
+    status: CardStatus
+    ease: number
+    intervalDays: number
+    repetitions: number
+    lapses: number
+    correctCount: number
+    incorrectCount: number
+    dueAt: Date
+    lastReviewedAt: Date | null
+  } | null
+): Pick<StudyCardItem, "srs" | "srsData"> {
+  if (!srs) {
+    return {
+      srs: null,
+      srsData: {
+        status: "New",
+        easeFactor: 2.5,
+        interval: 0,
+        repetitions: 0,
+        lapses: 0,
+        correctCount: 0,
+        incorrectCount: 0,
+        nextReviewDate: null,
+      },
+    }
+  }
+
+  return {
+    srs: {
+      status: srs.status,
+      ease: srs.ease,
+      intervalDays: srs.intervalDays,
+      repetitions: srs.repetitions,
+      lapses: srs.lapses,
+      correctCount: srs.correctCount,
+      incorrectCount: srs.incorrectCount,
+      dueAt: srs.dueAt.toISOString(),
+      lastReviewedAt: srs.lastReviewedAt
+        ? srs.lastReviewedAt.toISOString()
+        : null,
+    },
+    srsData: {
+      id: srs.id,
+      status: srs.status,
+      easeFactor: srs.ease,
+      interval: srs.intervalDays,
+      repetitions: srs.repetitions,
+      lapses: srs.lapses,
+      correctCount: srs.correctCount,
+      incorrectCount: srs.incorrectCount,
+      nextReviewDate: srs.dueAt,
+    },
+  }
+}
+
 /**
- * Lấy thông tin bộ thẻ và danh sách Tags phục vụ trang chọn chế độ học tập (RSC Cached)
+ * Lấy thông tin bộ thẻ, danh sách Tags và số thẻ đến hạn/lỗi sai phục vụ trang chọn chế độ học
  */
-export const getStudySetForStudyPage = cache(
-  async (userId: string, setId: string) => {
-    const [set, tags, srsCounts] = await Promise.all([
-      prisma.studySet.findFirst({
-        where: { id: setId, userId },
+export const getStudySetForStudyPage = cache(async (setId: string) => {
+  const endOfToday = getEndOfToday()
+
+  const [set, tags, srsCounts, dueReviewCount, mistakeCount] =
+    await Promise.all([
+      prisma.studySet.findUnique({
+        where: { id: setId },
         include: {
           folder: {
             select: { id: true, name: true },
@@ -57,87 +121,134 @@ export const getStudySetForStudyPage = cache(
         },
       }),
       prisma.tag.findMany({
-        where: { userId },
         select: { id: true, name: true, color: true },
         orderBy: { name: "asc" },
       }),
-      prisma.sRSData.groupBy({
+      prisma.srsProgress.groupBy({
         by: ["status"],
         where: {
-          userId,
+          itemType: "CARD",
           card: { studySetId: setId },
         },
         _count: { _all: true },
       }),
+      prisma.srsProgress.count({
+        where: {
+          itemType: "CARD",
+          card: { studySetId: setId },
+          dueAt: { lte: endOfToday },
+          status: { in: ["Learning", "Review"] },
+        },
+      }),
+      prisma.mistakeBank.count({
+        where: {
+          itemType: "CARD",
+          status: "ACTIVE",
+          card: { studySetId: setId },
+        },
+      }),
     ])
 
-    if (!set) return null
+  if (!set) return null
 
-    const totalCards = set._count.cards
-    const srsMap: Record<string, number> = {
-      Mastered: 0,
-      Learning: 0,
-      Review: 0,
-      New: 0,
-    }
-
-    for (const item of srsCounts) {
-      srsMap[item.status] = item._count._all
-    }
-
-    // Số thẻ New thực tế bao gồm cả những thẻ chưa có SRSData
-    const cardsWithSRS =
-      srsMap.Mastered + srsMap.Learning + srsMap.Review + srsMap.New
-    const unreviewedNew = Math.max(0, totalCards - cardsWithSRS)
-    const effectiveNew = srsMap.New + unreviewedNew
-
-    const percentage =
-      totalCards > 0 ? Math.round((srsMap.Mastered / totalCards) * 100) : 0
-
-    return {
-      setDetail: {
-        id: set.id,
-        name: set.name,
-        description: set.description,
-        cardCount: totalCards,
-        folder: set.folder,
-        progress: {
-          mastered: srsMap.Mastered,
-          learning: srsMap.Learning + srsMap.Review,
-          new: effectiveNew,
-          percentage,
-        },
-      },
-      tags,
-    }
+  const totalCards = set._count.cards
+  const srsMap: Record<string, number> = {
+    Mastered: 0,
+    Learning: 0,
+    Review: 0,
+    New: 0,
   }
-)
+
+  for (const item of srsCounts) {
+    srsMap[item.status] = item._count._all
+  }
+
+  const cardsWithSRS =
+    srsMap.Mastered + srsMap.Learning + srsMap.Review + srsMap.New
+  const unreviewedNew = Math.max(0, totalCards - cardsWithSRS)
+  const effectiveNew = srsMap.New + unreviewedNew
+
+  const percentage =
+    totalCards > 0 ? Math.round((srsMap.Mastered / totalCards) * 100) : 0
+
+  return {
+    setDetail: {
+      id: set.id,
+      name: set.name,
+      description: set.description,
+      cardCount: totalCards,
+      dueCount: dueReviewCount + effectiveNew,
+      mistakeCount,
+      folder: set.folder,
+      progress: {
+        mastered: srsMap.Mastered,
+        learning: srsMap.Learning + srsMap.Review,
+        new: effectiveNew,
+        percentage,
+      },
+    },
+    tags,
+  }
+})
 
 /**
- * Chuẩn bị danh sách thẻ học cho phiên học theo bộ lọc và tùy chọn (shuffle, status, tags, limit)
+ * Chuẩn bị danh sách thẻ học cho phiên học theo bộ lọc, mục tiêu (`all`/`due`/`mistakes`) và `cardIds`
  */
 export async function getCardsForStudySession(
-  userId: string,
   options: StartSessionBody
 ): Promise<StudyCardItem[]> {
-  const { studySetId, shuffle, filterByStatus, filterByTags, limit } = options
+  const {
+    studySetId,
+    targetMode = "all",
+    cardIds,
+    shuffle,
+    filterByStatus,
+    filterByTags,
+    limit,
+  } = options
 
-  const cardWhere: Prisma.CardWhereInput = {}
+  const andClauses: Prisma.CardWhereInput[] = []
 
   if (studySetId) {
-    cardWhere.studySetId = studySetId
-    cardWhere.studySet = { userId }
-  } else {
-    cardWhere.studySet = { userId }
+    andClauses.push({ studySetId })
+  }
+
+  if (cardIds && cardIds.length > 0) {
+    andClauses.push({ id: { in: cardIds } })
   }
 
   if (filterByTags && filterByTags.length > 0) {
-    cardWhere.cardTags = {
-      some: {
-        tagId: { in: filterByTags },
+    andClauses.push({
+      cardTags: {
+        some: {
+          tagId: { in: filterByTags },
+        },
       },
-    }
+    })
   }
+
+  if (targetMode === "due") {
+    const endOfToday = getEndOfToday()
+    andClauses.push({
+      OR: [
+        { srsProgress: { is: null } },
+        { srsProgress: { is: { status: "New" } } },
+        { srsProgress: { is: { dueAt: { lte: endOfToday } } } },
+      ],
+    })
+  } else if (targetMode === "mistakes") {
+    andClauses.push({
+      mistake: {
+        is: {
+          itemType: "CARD",
+          status: "ACTIVE",
+        },
+      },
+    })
+  }
+
+  const cardWhere: Prisma.CardWhereInput =
+    andClauses.length > 0 ? { AND: andClauses } : {}
 
   const rawCards = await prisma.card.findMany({
     where: cardWhere,
@@ -150,17 +261,12 @@ export async function getCardsForStudySession(
           },
         },
       },
-      srsData: {
-        where: { userId },
+      srsProgress: true,
+      mistake: {
         select: {
-          id: true,
+          wrongCount: true,
+          lastWrongAt: true,
           status: true,
-          easeFactor: true,
-          interval: true,
-          repetitions: true,
-          nextReviewDate: true,
-          correctCount: true,
-          incorrectCount: true,
         },
       },
       studySet: {
@@ -169,7 +275,30 @@ export async function getCardsForStudySession(
     },
   })
 
-  let filteredCards: StudyCardItem[] = rawCards.map((c) => ({
+  // Sắp xếp ưu tiên cho chế độ mục tiêu khi không shuffle
+  const orderedRaw = [...rawCards]
+  if (!shuffle) {
+    if (targetMode === "due") {
+      orderedRaw.sort((a, b) => {
+        const aDue = a.srsProgress?.dueAt?.getTime()
+        const bDue = b.srsProgress?.dueAt?.getTime()
+        const aIsReview =
+          a.srsProgress !== null && a.srsProgress.status !== "New"
+        const bIsReview =
+          b.srsProgress !== null && b.srsProgress.status !== "New"
+        // Ưu tiên thẻ đang ôn đến hạn/quá hạn trước, sau đó thẻ mới
+        if (aIsReview !== bIsReview) return aIsReview ? -1 : 1
+        if (aDue && bDue) return aDue - bDue
+        return a.order - b.order
+      })
+    } else if (targetMode === "mistakes") {
+      orderedRaw.sort(
+        (a, b) => (b.mistake?.wrongCount ?? 0) - (a.mistake?.wrongCount ?? 0)
+      )
+    }
+  }
+
+  let filteredCards: StudyCardItem[] = orderedRaw.map((c) => ({
     id: c.id,
     studySetId: c.studySetId,
     term: c.term,
@@ -182,21 +311,9 @@ export async function getCardsForStudySession(
     note: c.note,
     jlptLevel: c.jlptLevel,
     wordType: c.wordType,
-    radicals: c.radicals,
-    strokeCount: c.strokeCount,
-    onReading: c.onReading,
-    kunReading: c.kunReading,
-    compounds: c.compounds,
     order: c.order,
     tags: c.cardTags.map((ct) => ct.tag),
-    srsData: c.srsData[0] || {
-      status: "New",
-      easeFactor: 2.5,
-      interval: 0,
-      repetitions: 0,
-      correctCount: 0,
-      incorrectCount: 0,
-    },
+    ...mapProgressRow(c.srsProgress),
     studySet: c.studySet,
   }))
 
@@ -224,11 +341,10 @@ export async function getCardsForStudySession(
 }
 
 /**
- * Lấy danh sách thẻ thường làm sai (Cached per request)
+ * Lấy danh sách thẻ từ vựng thường làm sai từ MistakeBank (itemType = CARD, status = ACTIVE)
  */
 export const getMistakeCards = cache(
   async (
-    userId: string,
     options: {
       studySetId?: string | null
       jlpt?: JLPTLevel | null
@@ -237,32 +353,25 @@ export const getMistakeCards = cache(
   ) => {
     const { studySetId, jlpt, sortBy = "incorrectCount" } = options
 
-    const where: Prisma.SRSDataWhereInput = {
-      userId,
-      incorrectCount: { gt: 0 },
+    const cardFilter: Prisma.CardWhereInput = {}
+    if (studySetId) cardFilter.studySetId = studySetId
+    if (jlpt) cardFilter.jlptLevel = jlpt
+
+    const where: Prisma.MistakeBankWhereInput = {
+      itemType: "CARD",
+      status: "ACTIVE",
+      cardId: { not: null },
+      ...(Object.keys(cardFilter).length > 0 ? { card: cardFilter } : {}),
     }
 
-    if (studySetId) {
-      where.card = { studySetId }
-    }
-
-    if (jlpt) {
-      where.card = {
-        ...(where.card as Prisma.CardWhereInput),
-        jlptLevel: jlpt,
-      }
-    }
-
-    let orderBy: Prisma.SRSDataOrderByWithRelationInput = {
-      incorrectCount: "desc",
+    let orderBy: Prisma.MistakeBankOrderByWithRelationInput = {
+      wrongCount: "desc",
     }
     if (sortBy === "lastReviewDate") {
-      orderBy = { lastReviewDate: "desc" }
-    } else if (sortBy === "leastAccurate") {
-      orderBy = { correctCount: "asc" }
+      orderBy = { lastWrongAt: "desc" }
     }
 
-    const srsItems = await prisma.sRSData.findMany({
+    const mistakeItems = await prisma.mistakeBank.findMany({
       where,
       orderBy,
       include: {
@@ -278,55 +387,67 @@ export const getMistakeCards = cache(
                 },
               },
             },
+            srsProgress: true,
           },
         },
       },
     })
 
-    return srsItems.map((srs) => {
-      const card = srs.card
-      const totalAttempts = srs.correctCount + srs.incorrectCount
-      const accuracy =
-        totalAttempts > 0
-          ? Math.round((srs.correctCount / totalAttempts) * 100)
-          : 0
+    const mapped = mistakeItems
+      .filter((item): item is typeof item & { card: NonNullable<typeof item.card> } =>
+        Boolean(item.card)
+      )
+      .map((item) => {
+        const card = item.card
+        const srs = card.srsProgress
+        const correctCount = srs?.correctCount ?? 0
+        const incorrectCount = Math.max(
+          srs?.incorrectCount ?? 0,
+          item.wrongCount
+        )
+        const totalAttempts = correctCount + incorrectCount
+        const accuracy =
+          totalAttempts > 0
+            ? Math.round((correctCount / totalAttempts) * 100)
+            : 0
 
-      return {
-        id: card.id,
-        studySetId: card.studySetId,
-        term: card.term,
-        reading: card.reading,
-        definition: card.definition,
-        example: card.example,
-        exampleTranslation: card.exampleTranslation,
-        imageUrl: card.imageUrl,
-        audioUrl: card.audioUrl,
-        note: card.note,
-        jlptLevel: card.jlptLevel,
-        wordType: card.wordType,
-        radicals: card.radicals,
-        strokeCount: card.strokeCount,
-        onReading: card.onReading,
-        kunReading: card.kunReading,
-        compounds: card.compounds,
-        studySet: card.studySet,
-        tags: card.cardTags.map((ct) => ct.tag),
-        srsData: {
-          id: srs.id,
-          status: srs.status,
-          easeFactor: srs.easeFactor,
-          interval: srs.interval,
-          repetitions: srs.repetitions,
-          correctCount: srs.correctCount,
-          incorrectCount: srs.incorrectCount,
-          lastReviewDate: srs.lastReviewDate,
-        },
-        stats: {
-          totalAttempts,
-          accuracy,
-          incorrectCount: srs.incorrectCount,
-        },
-      }
-    })
+        return {
+          id: card.id,
+          studySetId: card.studySetId,
+          term: card.term,
+          reading: card.reading,
+          definition: card.definition,
+          example: card.example,
+          exampleTranslation: card.exampleTranslation,
+          imageUrl: card.imageUrl,
+          audioUrl: card.audioUrl,
+          note: card.note,
+          jlptLevel: card.jlptLevel,
+          wordType: card.wordType,
+          studySet: card.studySet,
+          tags: card.cardTags.map((ct) => ct.tag),
+          srsData: {
+            id: srs?.id ?? item.id,
+            status: srs?.status ?? "Learning",
+            easeFactor: srs?.ease ?? 2.5,
+            interval: srs?.intervalDays ?? 0,
+            repetitions: srs?.repetitions ?? 0,
+            correctCount,
+            incorrectCount,
+            lastReviewDate: srs?.lastReviewedAt ?? item.lastWrongAt,
+          },
+          stats: {
+            totalAttempts,
+            accuracy,
+            incorrectCount: item.wrongCount,
+          },
+        }
+      })
+
+    if (sortBy === "leastAccurate") {
+      mapped.sort((a, b) => a.stats.accuracy - b.stats.accuracy)
+    }
+
+    return mapped
   }
 )

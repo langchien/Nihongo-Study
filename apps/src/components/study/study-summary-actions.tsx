@@ -12,6 +12,7 @@ export interface StudySummaryActionsProps {
   onReviewMistakes?: () => void
   onRestart: () => void
   setId?: string
+  exitHref?: string
 }
 
 export function StudySummaryActions({
@@ -20,7 +21,11 @@ export function StudySummaryActions({
   onReviewMistakes,
   onRestart,
   setId,
+  exitHref,
 }: StudySummaryActionsProps) {
+  const backHref = exitHref || (setId ? `/sets/${setId}` : "/library")
+  const backLabel = setId ? "Về bộ thẻ" : exitHref === "/calendar" ? "Về lịch ôn tập" : exitHref === "/study/mistakes" ? "Về sổ lỗi sai" : "Quay lại"
+
   return (
     <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
       {hasMistakes && onReviewMistakes && (
@@ -39,29 +44,20 @@ export function StudySummaryActions({
         <span>Học lại từ đầu</span>
       </Button>
 
-      {setId ? (
-        <Link
-          href={`/sets/${setId}`}
-          className={cn(
-            buttonVariants({ variant: "secondary" }),
-            "gap-2 rounded-xl"
-          )}
-        >
+      <Link
+        href={backHref}
+        className={cn(
+          buttonVariants({ variant: "secondary" }),
+          "gap-2 rounded-xl"
+        )}
+      >
+        {setId ? (
           <BookOpen className="size-4" />
-          <span>Về bộ thẻ</span>
-        </Link>
-      ) : (
-        <Link
-          href="/library"
-          className={cn(
-            buttonVariants({ variant: "secondary" }),
-            "gap-2 rounded-xl"
-          )}
-        >
+        ) : (
           <ArrowRight className="size-4" />
-          <span>Thư viện</span>
-        </Link>
-      )}
+        )}
+        <span>{backLabel}</span>
+      </Link>
     </div>
   )
 }

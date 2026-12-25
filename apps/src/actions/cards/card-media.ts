@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterVocabMutation } from "@/lib/revalidate"
 import type { ActionResponse } from "@/lib/action-client"
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
@@ -16,33 +15,22 @@ const ALLOWED_IMAGE_TYPES = [
 ]
 
 /**
- * Server Action: Tải lên và tối ưu hoá ảnh minh hoạ cho thẻ (Sharp -> WebP)
+ * Server Action: Tải lên và tối ưu hoá ảnh minh hoạ cho thẻ (Sharp -> WebP max 800x800, 5MB, xóa ảnh cũ)
  */
 export async function uploadCardImageAction(
   cardId: string,
   formData: FormData
 ): Promise<ActionResponse<{ imageUrl: string }>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
-    const card = await prisma.card.findFirst({
-      where: {
-        id: cardId,
-        studySet: { userId: user.id },
-      },
+    const card = await prisma.card.findUnique({
+      where: { id: cardId },
       select: { id: true, imageUrl: true, studySetId: true },
     })
 
     if (!card) {
       return {
         success: false,
-        error: "Không tìm thấy thẻ hoặc bạn không có quyền cập nhật ảnh.",
+        error: "Không tìm thấy thẻ.",
       }
     }
 
@@ -109,14 +97,14 @@ export async function uploadCardImageAction(
       select: { imageUrl: true },
     })
 
-    revalidatePath(`/sets/${card.studySetId}`)
+    revalidateAfterVocabMutation({ studySetId: card.studySetId })
 
     return {
       success: true,
       data: { imageUrl: updatedCard.imageUrl as string },
     }
   } catch (error) {
-    console.error("❌ Lỗi uploadCardImageAction:", error)
+    console.error("Lỗi uploadCardImageAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi khi xử lý và lưu trữ hình ảnh.",

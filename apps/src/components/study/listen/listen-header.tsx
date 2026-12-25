@@ -5,19 +5,22 @@ import { Headphones } from "lucide-react"
 import { StudySessionHeader } from "@/components/study/study-session-header"
 
 interface ListenHeaderProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   currentIndex: number
   totalCards: number
 }
 
 export function ListenHeader({
-  setId,
+  setId = "",
+  exitHref,
   currentIndex,
   totalCards,
 }: ListenHeaderProps) {
   return (
     <StudySessionHeader
       setId={setId}
+      exitHref={exitHref}
       current={currentIndex + 1}
       total={totalCards}
       progressColor="bg-cyan-500"

@@ -12,7 +12,8 @@ import { TestConfigQuestionTypes } from "./test-config-question-types"
 import { TestConfigTimeLimit } from "./test-config-time-limit"
 
 interface TestConfigViewProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   setName: string
   totalCards: number
   questionCount: number
@@ -33,6 +34,7 @@ interface TestConfigViewProps {
 
 export function TestConfigView({
   setId,
+  exitHref,
   setName,
   totalCards,
   questionCount,
@@ -55,11 +57,11 @@ export function TestConfigView({
       {/* Back Link */}
       <div className="flex items-center justify-between">
         <Link
-          href={`/sets/${setId}`}
+          href={exitHref || (setId ? `/sets/${setId}` : "/library")}
           className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-semibold transition-colors"
         >
           <ChevronLeft className="size-4" />
-          <span>Về bộ thẻ</span>
+          <span>{setId ? "Về bộ thẻ" : "Quay lại"}</span>
         </Link>
         <Badge variant="outline" className="text-xs font-semibold">
           {setName}

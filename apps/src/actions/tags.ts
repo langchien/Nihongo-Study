@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterVocabMutation } from "@/lib/revalidate"
 import {
   getTags,
   getTagById,
@@ -22,21 +21,16 @@ export type TagActionResult<T = unknown> =
   | { success: false; error: string; data?: never }
 
 /**
- * Lấy danh sách nhãn của người dùng
+ * Lấy danh sách nhãn
  */
 export async function getTagsAction(
   search?: string
 ): Promise<TagActionResult<TagWithCount[]>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const tags = await getTags(user.id, search)
+    const tags = await getTags(search)
     return { success: true, data: tags }
   } catch (error) {
-    console.error("❌ Lỗi getTagsAction:", error)
+    console.error("Lỗi getTagsAction:", error)
     return { success: false, error: "Không thể lấy danh sách nhãn." }
   }
 }
@@ -48,22 +42,17 @@ export async function getTagByIdAction(
   id: string
 ): Promise<TagActionResult<TagWithCount>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const tag = await getTagById(id, user.id)
+    const tag = await getTagById(id)
     if (!tag) {
       return {
         success: false,
-        error: "Không tìm thấy nhãn hoặc bạn không có quyền truy cập.",
+        error: "Không tìm thấy nhãn.",
       }
     }
 
     return { success: true, data: tag }
   } catch (error) {
-    console.error("❌ Lỗi getTagByIdAction:", error)
+    console.error("Lỗi getTagByIdAction:", error)
     return { success: false, error: "Không thể lấy chi tiết nhãn." }
   }
 }
@@ -73,22 +62,17 @@ export async function getTagByIdAction(
  */
 export async function getTagCardsAction(id: string) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const result = await getTagWithCards(id, user.id)
+    const result = await getTagWithCards(id)
     if (!result) {
       return {
         success: false,
-        error: "Không tìm thấy nhãn hoặc bạn không có quyền truy cập.",
+        error: "Không tìm thấy nhãn.",
       }
     }
 
     return { success: true, data: result }
   } catch (error) {
-    console.error("❌ Lỗi getTagCardsAction:", error)
+    console.error("Lỗi getTagCardsAction:", error)
     return { success: false, error: "Không thể lấy danh sách thẻ theo nhãn." }
   }
 }
@@ -98,15 +82,10 @@ export async function getTagCardsAction(id: string) {
  */
 export async function searchTagsAction(query: string, limit: number = 10) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const tags = await searchTags(user.id, query, limit)
+    const tags = await searchTags(query, limit)
     return { success: true, data: tags }
   } catch (error) {
-    console.error("❌ Lỗi searchTagsAction:", error)
+    console.error("Lỗi searchTagsAction:", error)
     return { success: false, error: "Không thể tìm kiếm nhãn." }
   }
 }
@@ -116,16 +95,12 @@ export async function searchTagsAction(query: string, limit: number = 10) {
  */
 export async function createTagAction(input: z.input<typeof CreateTagSchema>) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const validation = CreateTagSchema.safeParse(input)
     if (!validation.success) {
       return {
         success: false,
-        error: "Dữ liệu nhãn không hợp lệ.",
+        error:
+          validation.error.issues[0]?.message || "Dữ liệu nhãn không hợp lệ.",
       }
     }
 
@@ -133,15 +108,15 @@ export async function createTagAction(input: z.input<typeof CreateTagSchema>) {
 
     const existing = await prisma.tag.findFirst({
       where: {
-        userId: user.id,
         name: { equals: name, mode: "insensitive" },
       },
+      select: { id: true },
     })
 
     if (existing) {
       return {
         success: false,
-        error: `Nhãn "${name}" đã tồn tại trong tài khoản của bạn.`,
+        error: `Nhãn "${name}" đã tồn tại.`,
       }
     }
 
@@ -149,11 +124,10 @@ export async function createTagAction(input: z.input<typeof CreateTagSchema>) {
       data: {
         name,
         color: color || "#3B82F6",
-        userId: user.id,
       },
     })
 
-    revalidatePath("/tags")
+    revalidateAfterVocabMutation({ tagId: newTag.id })
     return {
       success: true,
       data: {
@@ -162,7 +136,7 @@ export async function createTagAction(input: z.input<typeof CreateTagSchema>) {
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi createTagAction:", error)
+    console.error("Lỗi createTagAction:", error)
     return { success: false, error: "Không thể tạo nhãn mới." }
   }
 }
@@ -172,27 +146,24 @@ export async function createTagAction(input: z.input<typeof CreateTagSchema>) {
  */
 export async function updateTagAction(id: string, input: UpdateTagBody) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const validation = UpdateTagSchema.safeParse(input)
     if (!validation.success) {
       return {
         success: false,
-        error: "Dữ liệu cập nhật nhãn không hợp lệ.",
+        error:
+          validation.error.issues[0]?.message ||
+          "Dữ liệu cập nhật nhãn không hợp lệ.",
       }
     }
 
-    const existingTag = await prisma.tag.findFirst({
-      where: { id, userId: user.id },
+    const existingTag = await prisma.tag.findUnique({
+      where: { id },
     })
 
     if (!existingTag) {
       return {
         success: false,
-        error: "Không tìm thấy nhãn hoặc bạn không có quyền chỉnh sửa.",
+        error: "Không tìm thấy nhãn.",
       }
     }
 
@@ -201,10 +172,10 @@ export async function updateTagAction(id: string, input: UpdateTagBody) {
     if (name && name.toLowerCase() !== existingTag.name.toLowerCase()) {
       const duplicate = await prisma.tag.findFirst({
         where: {
-          userId: user.id,
           name: { equals: name, mode: "insensitive" },
           NOT: { id },
         },
+        select: { id: true },
       })
 
       if (duplicate) {
@@ -228,22 +199,20 @@ export async function updateTagAction(id: string, input: UpdateTagBody) {
       },
     })
 
-    revalidatePath("/tags")
-    revalidatePath(`/tags/${id}`)
+    revalidateAfterVocabMutation({ tagId: id })
     return {
       success: true,
       data: {
         id: updated.id,
         name: updated.name,
         color: updated.color,
-        userId: updated.userId,
         cardCount: updated._count.cardTags,
         createdAt: updated.createdAt,
         updatedAt: updated.updatedAt,
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi updateTagAction:", error)
+    console.error("Lỗi updateTagAction:", error)
     return { success: false, error: "Không thể cập nhật nhãn." }
   }
 }
@@ -253,19 +222,15 @@ export async function updateTagAction(id: string, input: UpdateTagBody) {
  */
 export async function deleteTagAction(id: string) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const existingTag = await prisma.tag.findFirst({
-      where: { id, userId: user.id },
+    const existingTag = await prisma.tag.findUnique({
+      where: { id },
+      select: { id: true },
     })
 
     if (!existingTag) {
       return {
         success: false,
-        error: "Không tìm thấy nhãn hoặc bạn không có quyền xoá.",
+        error: "Không tìm thấy nhãn.",
       }
     }
 
@@ -273,10 +238,10 @@ export async function deleteTagAction(id: string) {
       where: { id },
     })
 
-    revalidatePath("/tags")
+    revalidateAfterVocabMutation({ tagId: id })
     return { success: true, data: { message: "Đã xóa nhãn thành công." } }
   } catch (error) {
-    console.error("❌ Lỗi deleteTagAction:", error)
+    console.error("Lỗi deleteTagAction:", error)
     return { success: false, error: "Không thể xóa nhãn." }
   }
 }

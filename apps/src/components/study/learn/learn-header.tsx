@@ -5,19 +5,22 @@ import { BrainCircuit } from "lucide-react"
 import { StudySessionHeader } from "@/components/study/study-session-header"
 
 interface LearnHeaderProps {
-  setId: string
+  setId?: string
+  exitHref?: string
   learnedCount: number
   totalCards: number
 }
 
 export function LearnHeader({
-  setId,
+  setId = "",
+  exitHref,
   learnedCount,
   totalCards,
 }: LearnHeaderProps) {
   return (
     <StudySessionHeader
       setId={setId}
+      exitHref={exitHref}
       current={learnedCount}
       total={totalCards}
       counterLabel="đã thuộc"

@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterVocabMutation } from "@/lib/revalidate"
 import {
   getFoldersTree,
   getFoldersFlat,
@@ -24,39 +23,29 @@ export type FolderActionResult<T = unknown> =
   | { success: false; error: string; data?: never }
 
 /**
- * Lấy cây thư mục (Tree Structure) của người dùng
+ * Lấy cây thư mục (Tree Structure)
  */
 export async function getFoldersTreeAction(): Promise<
   FolderActionResult<FolderNode[]>
 > {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const tree = await getFoldersTree(user.id)
+    const tree = await getFoldersTree()
     return { success: true, data: tree }
   } catch (error) {
-    console.error("❌ Lỗi getFoldersTreeAction:", error)
+    console.error("Lỗi getFoldersTreeAction:", error)
     return { success: false, error: "Không thể lấy danh sách thư mục." }
   }
 }
 
 /**
- * Lấy danh sách phẳng (Flat list) tất cả thư mục của người dùng
+ * Lấy danh sách phẳng (Flat list) tất cả thư mục
  */
 export async function getFoldersFlatAction() {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const flat = await getFoldersFlat(user.id)
+    const flat = await getFoldersFlat()
     return { success: true, data: flat }
   } catch (error) {
-    console.error("❌ Lỗi getFoldersFlatAction:", error)
+    console.error("Lỗi getFoldersFlatAction:", error)
     return { success: false, error: "Không thể lấy danh sách thư mục." }
   }
 }
@@ -66,22 +55,17 @@ export async function getFoldersFlatAction() {
  */
 export async function getFolderByIdAction(id: string) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const folder = await getFolderById(id, user.id)
+    const folder = await getFolderById(id)
     if (!folder) {
       return {
         success: false,
-        error: "Không tìm thấy thư mục hoặc bạn không có quyền truy cập.",
+        error: "Không tìm thấy thư mục.",
       }
     }
 
     return { success: true, data: folder }
   } catch (error) {
-    console.error("❌ Lỗi getFolderByIdAction:", error)
+    console.error("Lỗi getFolderByIdAction:", error)
     return { success: false, error: "Không thể lấy chi tiết thư mục." }
   }
 }
@@ -93,29 +77,27 @@ export async function createFolderAction(
   input: z.input<typeof CreateFolderSchema>
 ) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const validation = CreateFolderSchema.safeParse(input)
     if (!validation.success) {
       return {
         success: false,
-        error: "Dữ liệu tạo thư mục không hợp lệ.",
+        error:
+          validation.error.issues[0]?.message ||
+          "Dữ liệu tạo thư mục không hợp lệ.",
       }
     }
 
     const { name, description, parentId, order } = validation.data
 
     if (parentId) {
-      const parentFolder = await prisma.folder.findFirst({
-        where: { id: parentId, userId: user.id },
+      const parentFolder = await prisma.folder.findUnique({
+        where: { id: parentId },
+        select: { id: true },
       })
       if (!parentFolder) {
         return {
           success: false,
-          error: "Thư mục cha không tồn tại hoặc không thuộc quyền sở hữu.",
+          error: "Thư mục cha không tồn tại.",
         }
       }
     }
@@ -126,7 +108,6 @@ export async function createFolderAction(
         description: description || null,
         parentId: parentId || null,
         order: order ?? 0,
-        userId: user.id,
       },
       include: {
         studySets: {
@@ -139,7 +120,7 @@ export async function createFolderAction(
       },
     })
 
-    revalidatePath("/library")
+    revalidateAfterVocabMutation()
     return {
       success: true,
       data: {
@@ -148,7 +129,7 @@ export async function createFolderAction(
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi createFolderAction:", error)
+    console.error("Lỗi createFolderAction:", error)
     return { success: false, error: "Không thể tạo thư mục." }
   }
 }
@@ -158,34 +139,32 @@ export async function createFolderAction(
  */
 export async function updateFolderAction(id: string, input: UpdateFolderBody) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const validation = UpdateFolderSchema.safeParse(input)
     if (!validation.success) {
       return {
         success: false,
-        error: "Dữ liệu cập nhật thư mục không hợp lệ.",
+        error:
+          validation.error.issues[0]?.message ||
+          "Dữ liệu cập nhật thư mục không hợp lệ.",
       }
     }
 
-    const existingFolder = await prisma.folder.findFirst({
-      where: { id, userId: user.id },
+    const existingFolder = await prisma.folder.findUnique({
+      where: { id },
+      select: { id: true },
     })
 
     if (!existingFolder) {
       return {
         success: false,
-        error: "Không tìm thấy thư mục hoặc bạn không có quyền chỉnh sửa.",
+        error: "Không tìm thấy thư mục.",
       }
     }
 
     const { name, description, parentId, order } = validation.data
 
     if (parentId !== undefined && parentId !== null) {
-      const isCyclic = await isDescendantFolder(id, parentId, user.id)
+      const isCyclic = await isDescendantFolder(id, parentId)
       if (isCyclic) {
         return {
           success: false,
@@ -194,8 +173,9 @@ export async function updateFolderAction(id: string, input: UpdateFolderBody) {
         }
       }
 
-      const parentExists = await prisma.folder.findFirst({
-        where: { id: parentId, userId: user.id },
+      const parentExists = await prisma.folder.findUnique({
+        where: { id: parentId },
+        select: { id: true },
       })
       if (!parentExists) {
         return { success: false, error: "Thư mục cha không tồn tại." }
@@ -218,10 +198,10 @@ export async function updateFolderAction(id: string, input: UpdateFolderBody) {
       },
     })
 
-    revalidatePath("/library")
+    revalidateAfterVocabMutation()
     return { success: true, data: updated }
   } catch (error) {
-    console.error("❌ Lỗi updateFolderAction:", error)
+    console.error("Lỗi updateFolderAction:", error)
     return { success: false, error: "Không thể cập nhật thư mục." }
   }
 }
@@ -231,19 +211,15 @@ export async function updateFolderAction(id: string, input: UpdateFolderBody) {
  */
 export async function deleteFolderAction(id: string) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
-    const existingFolder = await prisma.folder.findFirst({
-      where: { id, userId: user.id },
+    const existingFolder = await prisma.folder.findUnique({
+      where: { id },
+      select: { id: true },
     })
 
     if (!existingFolder) {
       return {
         success: false,
-        error: "Không tìm thấy thư mục hoặc bạn không có quyền xoá.",
+        error: "Không tìm thấy thư mục.",
       }
     }
 
@@ -251,10 +227,10 @@ export async function deleteFolderAction(id: string) {
       where: { id },
     })
 
-    revalidatePath("/library")
+    revalidateAfterVocabMutation()
     return { success: true, data: { message: "Đã xóa thư mục thành công." } }
   } catch (error) {
-    console.error("❌ Lỗi deleteFolderAction:", error)
+    console.error("Lỗi deleteFolderAction:", error)
     return { success: false, error: "Không thể xóa thư mục." }
   }
 }
@@ -264,34 +240,32 @@ export async function deleteFolderAction(id: string) {
  */
 export async function moveFolderAction(id: string, input: MoveFolderBody) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để tiếp tục." }
-    }
-
     const validation = MoveFolderSchema.safeParse(input)
     if (!validation.success) {
       return {
         success: false,
-        error: "Dữ liệu di chuyển thư mục không hợp lệ.",
+        error:
+          validation.error.issues[0]?.message ||
+          "Dữ liệu di chuyển thư mục không hợp lệ.",
       }
     }
 
-    const existingFolder = await prisma.folder.findFirst({
-      where: { id, userId: user.id },
+    const existingFolder = await prisma.folder.findUnique({
+      where: { id },
+      select: { id: true },
     })
 
     if (!existingFolder) {
       return {
         success: false,
-        error: "Không tìm thấy thư mục hoặc bạn không có quyền di chuyển.",
+        error: "Không tìm thấy thư mục.",
       }
     }
 
     const { parentId } = validation.data
 
     if (parentId !== null && parentId !== undefined) {
-      const isCyclic = await isDescendantFolder(id, parentId, user.id)
+      const isCyclic = await isDescendantFolder(id, parentId)
       if (isCyclic) {
         return {
           success: false,
@@ -300,8 +274,9 @@ export async function moveFolderAction(id: string, input: MoveFolderBody) {
         }
       }
 
-      const parentExists = await prisma.folder.findFirst({
-        where: { id: parentId, userId: user.id },
+      const parentExists = await prisma.folder.findUnique({
+        where: { id: parentId },
+        select: { id: true },
       })
       if (!parentExists) {
         return { success: false, error: "Thư mục cha chỉ định không tồn tại." }
@@ -323,10 +298,10 @@ export async function moveFolderAction(id: string, input: MoveFolderBody) {
       },
     })
 
-    revalidatePath("/library")
+    revalidateAfterVocabMutation()
     return { success: true, data: updated }
   } catch (error) {
-    console.error("❌ Lỗi moveFolderAction:", error)
+    console.error("Lỗi moveFolderAction:", error)
     return { success: false, error: "Không thể di chuyển thư mục." }
   }
 }

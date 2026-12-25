@@ -1,9 +1,9 @@
 import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import type { Prisma } from "@/generated/prisma/client"
+import type { SrsState } from "@/lib/srs/sm2"
 
 export interface GetSetsOptions {
-  userId: string
   page?: number
   limit?: number
   search?: string
@@ -12,12 +12,38 @@ export interface GetSetsOptions {
   sortOrder?: "asc" | "desc"
 }
 
+function mapProgressToSrsState(
+  srs: {
+    status: SrsState["status"]
+    ease: number
+    intervalDays: number
+    repetitions: number
+    lapses: number
+    correctCount: number
+    incorrectCount: number
+    dueAt: Date
+    lastReviewedAt: Date | null
+  } | null
+): SrsState | null {
+  if (!srs) return null
+  return {
+    status: srs.status,
+    ease: srs.ease,
+    intervalDays: srs.intervalDays,
+    repetitions: srs.repetitions,
+    lapses: srs.lapses,
+    correctCount: srs.correctCount,
+    incorrectCount: srs.incorrectCount,
+    dueAt: srs.dueAt.toISOString(),
+    lastReviewedAt: srs.lastReviewedAt ? srs.lastReviewedAt.toISOString() : null,
+  }
+}
+
 /**
  * Lấy danh sách bộ thẻ kèm phân trang, tìm kiếm và tiến độ học tập (Cached per request)
  */
-export const getSets = cache(async (options: GetSetsOptions) => {
+export const getSets = cache(async (options: GetSetsOptions = {}) => {
   const {
-    userId,
     page = 1,
     limit = 20,
     search = "",
@@ -30,9 +56,7 @@ export const getSets = cache(async (options: GetSetsOptions) => {
   const safeLimit = Math.min(100, Math.max(1, limit))
   const skip = (safePage - 1) * safeLimit
 
-  const where: Prisma.StudySetWhereInput = {
-    userId,
-  }
+  const where: Prisma.StudySetWhereInput = {}
 
   if (search.trim()) {
     where.OR = [
@@ -75,7 +99,6 @@ export const getSets = cache(async (options: GetSetsOptions) => {
           },
         },
         studySessions: {
-          where: { userId },
           orderBy: { startedAt: "desc" },
           take: 1,
           select: { startedAt: true },
@@ -83,10 +106,8 @@ export const getSets = cache(async (options: GetSetsOptions) => {
         cards: {
           select: {
             id: true,
-            srsData: {
-              where: { userId },
+            srsProgress: {
               select: { status: true },
-              take: 1,
             },
           },
         },
@@ -100,7 +121,7 @@ export const getSets = cache(async (options: GetSetsOptions) => {
     let newCount = 0
 
     set.cards.forEach((card) => {
-      const srs = card.srsData[0]
+      const srs = card.srsProgress
       if (!srs || srs.status === "New") {
         newCount++
       } else if (srs.status === "Mastered") {
@@ -121,7 +142,6 @@ export const getSets = cache(async (options: GetSetsOptions) => {
       sourceLanguage: set.sourceLanguage,
       targetLanguage: set.targetLanguage,
       folderId: set.folderId,
-      userId: set.userId,
       cardCount: set.cardCount,
       createdAt: set.createdAt,
       updatedAt: set.updatedAt,
@@ -150,12 +170,9 @@ export const getSets = cache(async (options: GetSetsOptions) => {
 /**
  * Lấy chi tiết một bộ thẻ cùng đầy đủ danh sách thẻ, tags và trạng thái SRS
  */
-export const getSetById = cache(async (id: string, userId: string) => {
-  const set = await prisma.studySet.findFirst({
-    where: {
-      id,
-      userId,
-    },
+export const getSetById = cache(async (id: string) => {
+  const set = await prisma.studySet.findUnique({
+    where: { id },
     include: {
       folder: {
         select: {
@@ -177,14 +194,10 @@ export const getSetById = cache(async (id: string, userId: string) => {
               },
             },
           },
-          srsData: {
-            where: { userId },
-            take: 1,
-          },
+          srsProgress: true,
         },
       },
       studySessions: {
-        where: { userId },
         orderBy: { startedAt: "desc" },
         take: 1,
         select: { startedAt: true },
@@ -199,7 +212,7 @@ export const getSetById = cache(async (id: string, userId: string) => {
   let newCount = 0
 
   const formattedCards = set.cards.map((card) => {
-    const srs = card.srsData[0] || null
+    const srs = card.srsProgress
     if (!srs || srs.status === "New") {
       newCount++
     } else if (srs.status === "Mastered") {
@@ -221,22 +234,18 @@ export const getSetById = cache(async (id: string, userId: string) => {
       note: card.note,
       jlptLevel: card.jlptLevel,
       wordType: card.wordType,
-      radicals: card.radicals,
-      strokeCount: card.strokeCount,
-      onReading: card.onReading,
-      kunReading: card.kunReading,
-      compounds: card.compounds,
       order: card.order,
       createdAt: card.createdAt,
       updatedAt: card.updatedAt,
       tags: card.cardTags.map((ct) => ct.tag),
+      srs: mapProgressToSrsState(srs),
       srsData: srs
         ? {
             status: srs.status,
-            interval: srs.interval,
+            interval: srs.intervalDays,
             repetitions: srs.repetitions,
-            easeFactor: srs.easeFactor,
-            nextReview: srs.nextReviewDate,
+            easeFactor: srs.ease,
+            nextReview: srs.dueAt,
           }
         : null,
     }
@@ -253,7 +262,6 @@ export const getSetById = cache(async (id: string, userId: string) => {
     sourceLanguage: set.sourceLanguage,
     targetLanguage: set.targetLanguage,
     folderId: set.folderId,
-    userId: set.userId,
     cardCount: set.cardCount,
     createdAt: set.createdAt,
     updatedAt: set.updatedAt,

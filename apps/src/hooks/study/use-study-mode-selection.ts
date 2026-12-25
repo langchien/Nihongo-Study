@@ -10,35 +10,67 @@ import {
   Headphones,
 } from "lucide-react"
 import type { StudyModeItem } from "@/components/study/mode-selection"
+import {
+  buildStudyQueryString,
+  type VocabStatusFilter,
+  type VocabTargetMode,
+} from "@/lib/study/session-params"
 
-export function useStudyModeSelection(setId: string) {
+export interface UseStudyModeSelectionOptions {
+  basePath?: string
+  targetMode?: VocabTargetMode
+  cardIds?: string[]
+  initialTagId?: string | null
+  initialStatus?: VocabStatusFilter
+  scopeLabel?: string | null
+}
+
+export function useStudyModeSelection(
+  setId?: string,
+  options?: UseStudyModeSelectionOptions
+) {
   const [isShuffle, setIsShuffle] = React.useState(false)
   const [isReverse, setIsReverse] = React.useState(false)
-  const [selectedStatus, setSelectedStatus] = React.useState<string>("All")
-  const [selectedTagId, setSelectedTagId] = React.useState<string>("All")
+  const [selectedStatus, setSelectedStatus] = React.useState<string>(
+    options?.initialStatus ?? "All"
+  )
+  const [selectedTagId, setSelectedTagId] = React.useState<string>(
+    options?.initialTagId ?? "All"
+  )
 
-  // Tạo query string cho các chế độ học
-  const getQueryString = React.useCallback(() => {
-    const params = new URLSearchParams()
-    if (isShuffle) params.set("shuffle", "true")
-    if (isReverse) params.set("reverse", "true")
-    if (selectedStatus !== "All") params.set("status", selectedStatus)
-    if (selectedTagId !== "All") params.set("tag", selectedTagId)
-    const qs = params.toString()
-    return qs ? `?${qs}` : ""
-  }, [isShuffle, isReverse, selectedStatus, selectedTagId])
+  const basePath =
+    options?.basePath ?? (setId ? `/study/${setId}` : "/study/session")
 
-  const queryString = getQueryString()
+  const queryString = React.useMemo(
+    () =>
+      buildStudyQueryString({
+        targetMode: options?.targetMode,
+        cardIds: options?.cardIds,
+        tagId: selectedTagId !== "All" ? selectedTagId : null,
+        status: selectedStatus,
+        shuffle: isShuffle,
+        reverse: isReverse,
+        scopeLabel: options?.scopeLabel,
+      }),
+    [
+      options?.targetMode,
+      options?.cardIds,
+      options?.scopeLabel,
+      selectedTagId,
+      selectedStatus,
+      isShuffle,
+      isReverse,
+    ]
+  )
 
-  // 6 Chế độ học tập
   const studyModes: StudyModeItem[] = React.useMemo(
     () => [
       {
         id: "flashcard",
-        title: "Flashcard (Lật thẻ 3D)",
-        desc: "Lật thẻ trực quan, ghi nhớ nhanh từ vựng & furigana với hiệu ứng 3D và phát âm tự động.",
+        title: "Flashcard (SM-2 4 nút)",
+        desc: "Lật thẻ 3D, tự đánh giá Quên/Khó/Được/Dễ theo lịch SM-2, lặp lại thẻ sai và Hoàn tác (Z).",
         icon: Layers,
-        href: `/study/${setId}/flashcard${queryString}`,
+        href: `${basePath}/flashcard${queryString}`,
         color: "from-blue-600 to-indigo-600",
         badge: "Phổ biến nhất",
         accent: "text-blue-500",
@@ -47,9 +79,9 @@ export function useStudyModeSelection(setId: string) {
       {
         id: "learn",
         title: "Learn (Học thích ứng)",
-        desc: "Thuật toán học thông minh kết hợp Trắc nghiệm, Đúng/Sai và Điền từ thích ứng theo năng lực.",
+        desc: "Thuật toán học thông minh kết hợp Trắc nghiệm, Đúng/Sai và Điền từ, tự động ghi lỗi sai.",
         icon: BrainCircuit,
-        href: `/study/${setId}/learn${queryString}`,
+        href: `${basePath}/learn${queryString}`,
         color: "from-emerald-600 to-teal-600",
         badge: "Hiệu quả cao",
         accent: "text-emerald-500",
@@ -58,9 +90,9 @@ export function useStudyModeSelection(setId: string) {
       {
         id: "write",
         title: "Write (Luyện viết)",
-        desc: "Rèn luyện trí nhớ qua việc gõ từ vựng tiếng Nhật, hỗ trợ kiểm tra lỗi chính tả và gợi ý chữ.",
+        desc: "Gõ từ vựng tiếng Nhật kèm gợi ý đa cấp, so khớp thông minh và nút Override khi gõ đồng nghĩa.",
         icon: Pencil,
-        href: `/study/${setId}/write${queryString}`,
+        href: `${basePath}/write${queryString}`,
         color: "from-amber-500 to-orange-600",
         badge: "Ghi nhớ sâu",
         accent: "text-amber-500",
@@ -69,9 +101,9 @@ export function useStudyModeSelection(setId: string) {
       {
         id: "test",
         title: "Test (Kiểm tra)",
-        desc: "Bài thi tổng hợp với đồng hồ đếm ngược, tùy chỉnh số lượng câu hỏi và chấm điểm chi tiết.",
+        desc: "Bài thi tổng hợp với đồng hồ đếm ngược, tùy chỉnh số lượng câu hỏi và lưu lịch sử phiên học.",
         icon: CheckSquare,
-        href: `/study/${setId}/test${queryString}`,
+        href: `${basePath}/test${queryString}`,
         color: "from-purple-600 to-pink-600",
         badge: "Đánh giá",
         accent: "text-purple-500",
@@ -80,9 +112,9 @@ export function useStudyModeSelection(setId: string) {
       {
         id: "match",
         title: "Match (Ghép đôi)",
-        desc: "Trò chơi nối từ vựng tiếng Nhật với nghĩa tiếng Việt cực kỳ vui nhộn, cạnh tranh kỷ lục thời gian.",
+        desc: "Trò chơi nối từ vựng tiếng Nhật với nghĩa tiếng Việt, đua kỷ lục thời gian và cộng giờ học.",
         icon: Sparkles,
-        href: `/study/${setId}/match${queryString}`,
+        href: `${basePath}/match${queryString}`,
         color: "from-rose-500 to-red-600",
         badge: "Trò chơi",
         accent: "text-rose-500",
@@ -91,16 +123,16 @@ export function useStudyModeSelection(setId: string) {
       {
         id: "listen",
         title: "Listen (Luyện nghe)",
-        desc: "Nghe phát âm tiếng Nhật bản xứ với nhiều tốc độ và gõ lại để nâng cao phản xạ âm thanh.",
+        desc: "Nghe phát âm tiếng Nhật với tốc độ 0.5x–1.2x và gõ lại để nâng cao phản xạ âm thanh.",
         icon: Headphones,
-        href: `/study/${setId}/listen${queryString}`,
+        href: `${basePath}/listen${queryString}`,
         color: "from-cyan-500 to-blue-600",
         badge: "Luyện nghe",
         accent: "text-cyan-500",
         bgHover: "hover:border-cyan-500/50",
       },
     ],
-    [setId, queryString]
+    [basePath, queryString]
   )
 
   return {

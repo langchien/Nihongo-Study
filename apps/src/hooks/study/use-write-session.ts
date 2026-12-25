@@ -5,25 +5,41 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { useTTS } from "@/hooks/useTTS"
 import { isStudyAnswerCorrect } from "@/lib/study-matcher"
+import { undoSrsReviewAction } from "@/actions/srs"
 import {
   startStudySessionAction,
   answerCardAction,
   endStudySessionAction,
 } from "@/actions/study"
+import type { SrsGrade, SrsReviewSnapshot } from "@/lib/srs"
+import {
+  parseStudySessionParams,
+  resolveStudyExitHref,
+} from "@/lib/study/session-params"
 import type { WriteCardItem, WriteStatus } from "@/types/write"
 
 interface UseWriteSessionProps {
-  setId: string
+  setId?: string
 }
 
 export function useWriteSession({ setId }: UseWriteSessionProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const isReverseParam = searchParams.get("reverse") === "true"
-  const isShuffleParam = searchParams.get("shuffle") !== "false"
-  const statusParam = searchParams.get("status") || "All"
-  const tagParam = searchParams.get("tag")
+  const parsedParams = React.useMemo(
+    () => parseStudySessionParams(searchParams, { defaultShuffle: true }),
+    [searchParams]
+  )
+  const effectiveSetId = setId ?? parsedParams.setId ?? undefined
+  const exitHref = React.useMemo(
+    () =>
+      resolveStudyExitHref({
+        setId: effectiveSetId,
+        targetMode: parsedParams.targetMode,
+        tagId: parsedParams.tagId,
+      }),
+    [effectiveSetId, parsedParams.targetMode, parsedParams.tagId]
+  )
 
   const { speak } = useTTS()
 
@@ -49,6 +65,10 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
   const startTimeRef = React.useRef<number>(0)
   const cardStartTimeRef = React.useRef<number>(0)
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const lastFailedSnapshotRef = React.useRef<{
+    cardId: string
+    snapshot: SrsReviewSnapshot
+  } | null>(null)
 
   // Bắt đầu session
   const initSession = React.useCallback(async () => {
@@ -60,31 +80,36 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
     setStatus("typing")
     setCorrectCards([])
     setIncorrectCards([])
+    lastFailedSnapshotRef.current = null
     startTimeRef.current = Date.now()
     cardStartTimeRef.current = Date.now()
 
     try {
       const res = await startStudySessionAction({
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Write",
-        shuffle: isShuffleParam,
-        reverse: isReverseParam,
-        filterByStatus:
-          (statusParam as "New" | "Learning" | "Review" | "Mastered" | "All") ||
-          "All",
-        filterByTags: tagParam ? [tagParam] : [],
+        targetMode: parsedParams.targetMode,
+        cardIds:
+          parsedParams.cardIds.length > 0 ? parsedParams.cardIds : undefined,
+        scopeLabel: parsedParams.scopeLabel,
+        shuffle: parsedParams.shuffle,
+        reverse: parsedParams.reverse,
+        filterByStatus: parsedParams.status,
+        filterByTags: parsedParams.tagId ? [parsedParams.tagId] : [],
       })
 
       if (res.success && res.data) {
         const cardsData = res.data.cards as unknown as WriteCardItem[]
         setCards(cardsData)
         setSessionId(res.data.session.id)
-        if (cardsData.length > 0 && cardsData[0].studySet?.name) {
+        if (parsedParams.scopeLabel) {
+          setSetName(parsedParams.scopeLabel)
+        } else if (cardsData.length > 0 && cardsData[0].studySet?.name) {
           setSetName(cardsData[0].studySet.name)
         }
       } else {
         toast.error(res.error || "Không thể tải danh sách thẻ.")
-        router.push(`/sets/${setId}`)
+        router.push(exitHref)
       }
     } catch (err) {
       console.error("Error starting write session:", err)
@@ -93,13 +118,23 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
       setLoading(false)
       cardStartTimeRef.current = Date.now()
     }
-  }, [setId, router, isReverseParam, isShuffleParam, statusParam, tagParam])
+  }, [
+    effectiveSetId,
+    parsedParams.targetMode,
+    parsedParams.cardIds,
+    parsedParams.scopeLabel,
+    parsedParams.shuffle,
+    parsedParams.reverse,
+    parsedParams.status,
+    parsedParams.tagId,
+    router,
+    exitHref,
+  ])
 
   React.useEffect(() => {
     initSession()
   }, [initSession])
 
-  // Focus ô nhập khi ở trạng thái gõ bài
   React.useEffect(() => {
     if (status === "typing") {
       inputRef.current?.focus()
@@ -123,6 +158,8 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
     })
 
     if (isMatch) {
+      const grade: SrsGrade =
+        failedAttempts === 0 && timeTaken <= 4 ? "EASY" : "GOOD"
       setStatus("correct")
       setCorrectCards((prev) => [...prev, currentCard])
       speak(currentCard.term)
@@ -132,6 +169,7 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
           sessionId: sessionId || undefined,
           cardId: currentCard.id,
           isCorrect: true,
+          grade,
           userAnswer: userTyped,
           timeTaken,
         })
@@ -147,13 +185,20 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
         setIncorrectCards((prev) => [...prev, currentCard])
 
         try {
-          await answerCardAction({
+          const res = await answerCardAction({
             sessionId: sessionId || undefined,
             cardId: currentCard.id,
             isCorrect: false,
+            grade: "AGAIN",
             userAnswer: userTyped,
             timeTaken,
           })
+          if (res.success && res.data?.snapshot) {
+            lastFailedSnapshotRef.current = {
+              cardId: currentCard.id,
+              snapshot: res.data.snapshot,
+            }
+          }
         } catch (err) {
           console.error("Error submitting answer:", err)
         }
@@ -163,19 +208,28 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
     }
   }, [currentCard, status, userTyped, speak, sessionId, failedAttempts])
 
-  // Override: "Đáp án của tôi đúng"
+  // Override: "Đáp án của tôi đúng" — hoàn tác lỗi AGAIN trước đó khỏi MistakeBank rồi ghi nhận GOOD
   const handleOverrideCorrect = React.useCallback(async () => {
     if (!currentCard) return
     setStatus("correct")
     setIncorrectCards((prev) => prev.filter((c) => c.id !== currentCard.id))
-    setCorrectCards((prev) => [...prev, currentCard])
+    setCorrectCards((prev) =>
+      prev.some((c) => c.id === currentCard.id) ? prev : [...prev, currentCard]
+    )
     toast.success("Đã đánh dấu là đúng!")
 
     try {
+      const failed = lastFailedSnapshotRef.current
+      if (failed && failed.cardId === currentCard.id) {
+        lastFailedSnapshotRef.current = null
+        await undoSrsReviewAction(failed.snapshot)
+      }
+
       await answerCardAction({
         sessionId: sessionId || undefined,
         cardId: currentCard.id,
         isCorrect: true,
+        grade: "GOOD",
         userAnswer: userTyped,
         timeTaken: 1,
       })
@@ -186,6 +240,7 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
 
   // Sang thẻ tiếp theo
   const handleNextCard = React.useCallback(() => {
+    lastFailedSnapshotRef.current = null
     if (currentIndex + 1 < cards.length) {
       setCurrentIndex((prev) => prev + 1)
       setUserTyped("")
@@ -200,12 +255,14 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
       setTotalDuration(totalSecs)
       const correctCount = correctCards.length
       const incorrectCount = incorrectCards.length
-      const score = Math.round((correctCount / cards.length) * 100)
+      const score =
+        cards.length > 0 ? Math.round((correctCount / cards.length) * 100) : 0
 
       endStudySessionAction({
         sessionId: sessionId || undefined,
-        studySetId: setId,
+        studySetId: effectiveSetId || null,
         mode: "Write",
+        scopeLabel: parsedParams.scopeLabel,
         duration: totalSecs,
         totalCards: cards.length,
         correctCards: correctCount,
@@ -221,10 +278,13 @@ export function useWriteSession({ setId }: UseWriteSessionProps) {
     correctCards.length,
     incorrectCards.length,
     sessionId,
-    setId,
+    effectiveSetId,
+    parsedParams.scopeLabel,
   ])
 
   return {
+    effectiveSetId,
+    exitHref,
     cards,
     setName,
     sessionId,

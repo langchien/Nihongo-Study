@@ -2,105 +2,169 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { toast } from "sonner"
 import { useTTS } from "@/hooks/useTTS"
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts"
-import { useAuthStore } from "@/stores/useAuthStore"
-import { toast } from "sonner"
+import { useOptionalAppSettings } from "@/components/providers/app-settings-provider"
+import {
+  recordSrsReviewAction,
+  undoSrsReviewAction,
+} from "@/actions/srs"
 import {
   startStudySessionAction,
-  answerCardAction,
   endStudySessionAction,
 } from "@/actions/study"
+import {
+  previewIntervals,
+  type SrsGrade,
+  type SrsReviewSnapshot,
+} from "@/lib/srs"
+import {
+  parseStudySessionParams,
+  resolveStudyExitHref,
+} from "@/lib/study/session-params"
+import {
+  createInitialVocabFlashcardState,
+  deriveVocabForgottenCards,
+  deriveVocabGradeCounts,
+  vocabFlashcardReducer,
+  type VocabFlashcardQueueAction,
+  type VocabFlashcardQueueState,
+} from "@/lib/study/vocab-flashcard-reducer"
 import type { FlashcardItem } from "@/types/flashcard"
 
+const DETERMINISTIC_PREVIEW_DATE = new Date(0)
+
 interface UseFlashcardSessionProps {
-  setId: string
+  setId?: string
 }
 
 export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const settings = useOptionalAppSettings()
 
-  const isReverseParam = searchParams.get("reverse") === "true"
-  const statusParam = searchParams.get("status") || "All"
-  const tagParam = searchParams.get("tag")
+  const parsedParams = React.useMemo(
+    () => parseStudySessionParams(searchParams),
+    [searchParams]
+  )
+  const effectiveSetId = setId ?? parsedParams.setId ?? undefined
+  const exitHref = React.useMemo(
+    () =>
+      resolveStudyExitHref({
+        setId: effectiveSetId,
+        targetMode: parsedParams.targetMode,
+        tagId: parsedParams.tagId,
+      }),
+    [effectiveSetId, parsedParams.targetMode, parsedParams.tagId]
+  )
 
-  const { user } = useAuthStore()
-  const userSettings =
-    user?.settings && typeof user.settings === "object"
-      ? (user.settings as Record<string, unknown>)
-      : {}
+  const { speak } = useTTS()
 
-  const defaultTtsRate = userSettings.ttsRate
-    ? Number(userSettings.ttsRate)
-    : 0.9
-  const defaultVoiceURI = userSettings.ttsVoice
-    ? String(userSettings.ttsVoice)
-    : undefined
+  const [queueState, dispatchRaw] = React.useReducer(
+    vocabFlashcardReducer,
+    undefined,
+    () =>
+      createInitialVocabFlashcardState([], {
+        requeueAgain: true,
+        requeueHardEnabled: settings.requeueHardEnabled,
+      })
+  )
 
-  const { speak } = useTTS({
-    defaultRate: defaultTtsRate,
-    defaultVoiceURI: defaultVoiceURI,
-  })
-
-  const [cards, setCards] = React.useState<FlashcardItem[]>([])
   const [setName, setSetName] = React.useState("")
   const [sessionId, setSessionId] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [cheatsheetOpen, setCheatsheetOpen] = React.useState(false)
-
-  // Study state
-  const [currentIndex, setCurrentIndex] = React.useState(0)
-  const [isFlipped, setIsFlipped] = React.useState(false)
-  const [isReverse, setIsReverse] = React.useState(false)
-  const [isShuffle, setIsShuffle] = React.useState(false)
+  const [isReverse, setIsReverse] = React.useState(parsedParams.reverse)
+  const [isShuffle, setIsShuffle] = React.useState(parsedParams.shuffle)
   const [isAutoPlay, setIsAutoPlay] = React.useState(false)
   const [isFullscreen, setIsFullscreen] = React.useState(false)
-
-  // Session results
-  const [correctCards, setCorrectCards] = React.useState<FlashcardItem[]>([])
-  const [incorrectCards, setIncorrectCards] = React.useState<FlashcardItem[]>(
-    []
-  )
-  const [isCompleted, setIsCompleted] = React.useState(false)
   const [totalDuration, setTotalDuration] = React.useState(0)
 
+  const stateRef = React.useRef<VocabFlashcardQueueState>(queueState)
+  const mutationChainRef = React.useRef<Promise<void>>(Promise.resolve())
+  const serverSnapshotsRef = React.useRef<Map<number, SrsReviewSnapshot>>(
+    new Map()
+  )
   const startTimeRef = React.useRef<number>(0)
   const cardStartTimeRef = React.useRef<number>(0)
+  const sessionIdRef = React.useRef<string | null>(null)
+  const endedSessionRef = React.useRef<boolean>(false)
+  const initialCardCountRef = React.useRef<number>(0)
+
+  React.useEffect(() => {
+    stateRef.current = queueState
+  }, [queueState])
+
+  React.useEffect(() => {
+    sessionIdRef.current = sessionId
+  }, [sessionId])
+
+  const dispatchSync = React.useCallback((action: VocabFlashcardQueueAction) => {
+    const next = vocabFlashcardReducer(stateRef.current, action)
+    stateRef.current = next
+    dispatchRaw(action)
+    return next
+  }, [])
+
+  const enqueueMutation = React.useCallback((task: () => Promise<void>) => {
+    mutationChainRef.current = mutationChainRef.current
+      .then(task)
+      .catch(() => undefined)
+  }, [])
+
+  // Đồng bộ công tắc requeueHardEnabled theo AppSettings khi mới vào
+  React.useEffect(() => {
+    dispatchSync({
+      type: "SET_REQUEUE_HARD",
+      enabled: settings.requeueHardEnabled,
+    })
+  }, [settings.requeueHardEnabled, dispatchSync])
 
   // Tải danh sách thẻ và bắt đầu session
   const initSession = React.useCallback(
-    async (shuffleMode = false) => {
+    async (shuffleMode = isShuffle) => {
       setLoading(true)
-      setIsCompleted(false)
-      setCurrentIndex(0)
-      setIsFlipped(false)
-      setCorrectCards([])
-      setIncorrectCards([])
+      setIsAutoPlay(false)
+      endedSessionRef.current = false
+      serverSnapshotsRef.current.clear()
       startTimeRef.current = Date.now()
       cardStartTimeRef.current = Date.now()
 
       try {
         const res = await startStudySessionAction({
-          studySetId: setId,
+          studySetId: effectiveSetId || null,
           mode: "Flashcard",
+          targetMode: parsedParams.targetMode,
+          cardIds:
+            parsedParams.cardIds.length > 0 ? parsedParams.cardIds : undefined,
+          scopeLabel: parsedParams.scopeLabel,
           shuffle: shuffleMode,
-          reverse: isReverseParam,
-          filterByStatus:
-            (statusParam as
-              "New" | "Learning" | "Review" | "Mastered" | "All") || "All",
-          filterByTags: tagParam ? [tagParam] : [],
+          reverse: parsedParams.reverse,
+          filterByStatus: parsedParams.status,
+          filterByTags: parsedParams.tagId ? [parsedParams.tagId] : [],
         })
 
         if (res.success && res.data) {
-          setCards(res.data.cards as unknown as FlashcardItem[])
+          const loadedCards = res.data.cards as unknown as FlashcardItem[]
+          initialCardCountRef.current = loadedCards.length
           setSessionId(res.data.session.id)
-          if (res.data.cards.length > 0 && res.data.cards[0].studySet?.name) {
-            setSetName(res.data.cards[0].studySet.name)
+          sessionIdRef.current = res.data.session.id
+
+          if (parsedParams.scopeLabel) {
+            setSetName(parsedParams.scopeLabel)
+          } else if (loadedCards.length > 0 && loadedCards[0].studySet?.name) {
+            setSetName(loadedCards[0].studySet.name)
           }
+
+          dispatchSync({
+            type: "RESET_DECK",
+            cards: loadedCards,
+            requeueHardEnabled: settings.requeueHardEnabled,
+          })
         } else {
           toast.error(res.error || "Không thể tải danh sách thẻ học.")
-          router.push(`/sets/${setId}`)
+          router.push(exitHref)
         }
       } catch (err) {
         console.error("Error starting flashcard session:", err)
@@ -110,137 +174,298 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
         cardStartTimeRef.current = Date.now()
       }
     },
-    [setId, router, isReverseParam, statusParam, tagParam]
-  )
-
-  React.useEffect(() => {
-    initSession(isShuffle)
-  }, [initSession, isShuffle])
-
-  const currentCard = cards[currentIndex]
-
-  // Lật thẻ
-  const handleFlip = React.useCallback(() => {
-    setIsFlipped((prev) => !prev)
-  }, [])
-
-  // Phát âm thẻ hiện tại
-  const handleSpeak = React.useCallback(() => {
-    if (currentCard) {
-      speak(currentCard.term)
-    }
-  }, [currentCard, speak])
-
-  // Trả lời thẻ (Biết / Chưa biết)
-  const handleAnswer = React.useCallback(
-    async (isCorrect: boolean) => {
-      if (!currentCard) return
-
-      const timeTaken = Math.max(
-        1,
-        Math.round((Date.now() - cardStartTimeRef.current) / 1000)
-      )
-
-      if (isCorrect) {
-        setCorrectCards((prev) => [...prev, currentCard])
-      } else {
-        setIncorrectCards((prev) => [...prev, currentCard])
-      }
-
-      // Gửi kết quả về server
-      try {
-        await answerCardAction({
-          sessionId: sessionId || undefined,
-          cardId: currentCard.id,
-          isCorrect,
-          timeTaken,
-        })
-      } catch (err) {
-        console.error("Error recording answer:", err)
-      }
-
-      // Chuyển thẻ tiếp theo hoặc hoàn thành
-      if (currentIndex + 1 < cards.length) {
-        setIsFlipped(false)
-        setCurrentIndex((prev) => prev + 1)
-        cardStartTimeRef.current = Date.now()
-      } else {
-        // Kết thúc session
-        const totalSecs = Math.max(
-          1,
-          Math.round((Date.now() - startTimeRef.current) / 1000)
-        )
-        setTotalDuration(totalSecs)
-        const finalCorrect = correctCards.length + (isCorrect ? 1 : 0)
-        const finalIncorrect = incorrectCards.length + (isCorrect ? 0 : 1)
-        const score = Math.round((finalCorrect / cards.length) * 100)
-
-        try {
-          await endStudySessionAction({
-            sessionId: sessionId || undefined,
-            studySetId: setId,
-            mode: "Flashcard",
-            duration: totalSecs,
-            totalCards: cards.length,
-            correctCards: finalCorrect,
-            incorrectCards: finalIncorrect,
-            score,
-          })
-        } catch (err) {
-          console.error("Error ending session:", err)
-        }
-
-        setIsCompleted(true)
-        setIsAutoPlay(false)
-      }
-    },
     [
-      currentCard,
-      sessionId,
-      currentIndex,
-      cards.length,
-      correctCards.length,
-      incorrectCards.length,
-      setId,
+      effectiveSetId,
+      parsedParams.targetMode,
+      parsedParams.cardIds,
+      parsedParams.scopeLabel,
+      parsedParams.reverse,
+      parsedParams.status,
+      parsedParams.tagId,
+      isShuffle,
+      settings.requeueHardEnabled,
+      dispatchSync,
+      router,
+      exitHref,
     ]
   )
 
-  // Điều hướng trước / sau
-  const handlePrev = React.useCallback(() => {
-    if (currentIndex > 0) {
-      setIsFlipped(false)
-      setCurrentIndex((prev) => prev - 1)
-      cardStartTimeRef.current = Date.now()
-    }
-  }, [currentIndex])
-
-  const handleNext = React.useCallback(() => {
-    if (currentIndex + 1 < cards.length) {
-      setIsFlipped(false)
-      setCurrentIndex((prev) => prev + 1)
-      cardStartTimeRef.current = Date.now()
-    }
-  }, [currentIndex, cards.length])
-
-  // Auto-play logic
+  const didInitRef = React.useRef(false)
   React.useEffect(() => {
-    if (!isAutoPlay || isCompleted || !currentCard) return
+    if (!didInitRef.current) {
+      didInitRef.current = true
+      initSession(parsedParams.shuffle)
+    }
+  }, [initSession, parsedParams.shuffle])
 
-    handleSpeak()
+  const isReviewingHistory =
+    queueState.historyViewIndex !== null && !queueState.isFinished
+  const historyEntry =
+    isReviewingHistory &&
+    queueState.historyViewIndex !== null &&
+    queueState.historyViewIndex < queueState.history.length
+      ? queueState.history[queueState.historyViewIndex]
+      : null
+  const activeSlot = !queueState.isFinished
+    ? queueState.queue[queueState.currentIndex]
+    : undefined
+  const displayedCard = historyEntry
+    ? historyEntry.cardBefore
+    : activeSlot?.card
+  const displayedFlipped = isReviewingHistory
+    ? queueState.isHistoryFlipped
+    : queueState.isFlipped
+  const canUndo = queueState.history.length > 0
+  const canGoPrev =
+    !queueState.isFinished &&
+    queueState.history.length > 0 &&
+    (queueState.historyViewIndex === null || queueState.historyViewIndex > 0)
+  const canGoNext = !queueState.isFinished && queueState.historyViewIndex !== null
+
+  const forgottenCards = React.useMemo(
+    () => deriveVocabForgottenCards(queueState.history),
+    [queueState.history]
+  )
+  const gradeCounts = React.useMemo(
+    () => deriveVocabGradeCounts(queueState.history),
+    [queueState.history]
+  )
+  const intervals = React.useMemo(
+    () =>
+      displayedCard
+        ? previewIntervals(displayedCard.srs ?? null, DETERMINISTIC_PREVIEW_DATE)
+        : null,
+    [displayedCard]
+  )
+
+  const correctCount = gradeCounts.HARD + gradeCounts.GOOD + gradeCounts.EASY
+  const incorrectCount = gradeCounts.AGAIN
+
+  // Lưu StudySession cuối phiên (đẩy sau mọi mutation chấm/undo đang chờ)
+  React.useEffect(() => {
+    if (!queueState.isFinished || endedSessionRef.current) return
+    endedSessionRef.current = true
+    setIsAutoPlay(false)
+
+    const totalSecs = Math.max(
+      1,
+      Math.round((Date.now() - startTimeRef.current) / 1000)
+    )
+    setTotalDuration(totalSecs)
+
+    const totalAnswered = queueState.history.length
+    const finalCorrect = correctCount
+    const finalIncorrect = incorrectCount
+    const score =
+      totalAnswered > 0
+        ? Math.round((finalCorrect / totalAnswered) * 100)
+        : 0
+
+    enqueueMutation(async () => {
+      try {
+        await endStudySessionAction({
+          sessionId: sessionIdRef.current || undefined,
+          studySetId: effectiveSetId || null,
+          mode: "Flashcard",
+          scopeLabel: parsedParams.scopeLabel,
+          duration: totalSecs,
+          totalCards:
+            initialCardCountRef.current > 0
+              ? initialCardCountRef.current
+              : totalAnswered,
+          correctCards: finalCorrect,
+          incorrectCards: finalIncorrect,
+          score,
+        })
+      } catch (err) {
+        console.error("Error ending flashcard session:", err)
+      }
+    })
+  }, [
+    queueState.isFinished,
+    queueState.history.length,
+    correctCount,
+    incorrectCount,
+    effectiveSetId,
+    parsedParams.scopeLabel,
+    enqueueMutation,
+  ])
+
+  const handleFlip = React.useCallback(() => {
+    setIsAutoPlay(false)
+    dispatchSync({ type: "FLIP" })
+  }, [dispatchSync])
+
+  const handleSpeak = React.useCallback(() => {
+    if (displayedCard) {
+      speak(displayedCard.term)
+    }
+  }, [displayedCard, speak])
+
+  const handleGrade = React.useCallback(
+    (grade: SrsGrade) => {
+      setIsAutoPlay(false)
+      const prev = stateRef.current
+      const timeSpentSeconds = Math.max(
+        1,
+        Math.round((Date.now() - cardStartTimeRef.current) / 1000)
+      )
+      const next = dispatchSync({
+        type: "GRADE",
+        grade,
+        now: new Date(),
+        timeSpentSeconds,
+      })
+
+      if (next === prev || next.history.length <= prev.history.length) return
+      cardStartTimeRef.current = Date.now()
+
+      const entry = next.history[next.history.length - 1]
+      enqueueMutation(async () => {
+        try {
+          const result = await recordSrsReviewAction({
+            itemType: "CARD",
+            itemId: entry.cardBefore.id,
+            grade,
+            timeSpentSeconds: entry.timeSpentSeconds,
+          })
+          if (!result.ok) {
+            toast.error(result.error || "Không thể lưu kết quả chấm thẻ.")
+            return
+          }
+          serverSnapshotsRef.current.set(entry.historyId, result.data.snapshot)
+        } catch {
+          toast.error("Không thể kết nối máy chủ để lưu kết quả chấm thẻ.")
+        }
+      })
+    },
+    [dispatchSync, enqueueMutation]
+  )
+
+  const handleUndo = React.useCallback(() => {
+    setIsAutoPlay(false)
+    const prev = stateRef.current
+    if (prev.history.length === 0) return
+
+    const lastEntry = prev.history[prev.history.length - 1]
+    const next = dispatchSync({ type: "UNDO" })
+    if (next === prev) return
+
+    endedSessionRef.current = false
+    cardStartTimeRef.current = Date.now()
+
+    toast.message(`Đã hoàn tác thẻ "${lastEntry.cardBefore.term}"`, {
+      id: "vocab-flashcard-undo",
+      duration: 1800,
+    })
+
+    enqueueMutation(async () => {
+      const snapshot = serverSnapshotsRef.current.get(lastEntry.historyId)
+      serverSnapshotsRef.current.delete(lastEntry.historyId)
+      if (!snapshot) return
+      try {
+        const result = await undoSrsReviewAction(snapshot)
+        if (!result.ok) {
+          toast.error(
+            result.error || "Không thể hoàn tác trạng thái SRS trên máy chủ."
+          )
+        }
+      } catch {
+        toast.error("Không thể kết nối máy chủ để hoàn tác lần chấm.")
+      }
+    })
+  }, [dispatchSync, enqueueMutation])
+
+  const handlePrevHistory = React.useCallback(() => {
+    setIsAutoPlay(false)
+    dispatchSync({ type: "PREV_HISTORY" })
+  }, [dispatchSync])
+
+  const handleNextHistory = React.useCallback(() => {
+    setIsAutoPlay(false)
+    dispatchSync({ type: "NEXT_HISTORY" })
+  }, [dispatchSync])
+
+  const handleExitHistory = React.useCallback(() => {
+    dispatchSync({ type: "EXIT_HISTORY" })
+  }, [dispatchSync])
+
+  const handleToggleShuffle = React.useCallback(() => {
+    setIsShuffle((prev) => {
+      const next = !prev
+      initSession(next)
+      return next
+    })
+  }, [initSession])
+
+  const handleToggleReverse = React.useCallback(() => {
+    setIsReverse((prev) => !prev)
+  }, [])
+
+  const handleToggleRequeueHard = React.useCallback(
+    (enabled: boolean) => {
+      dispatchSync({ type: "SET_REQUEUE_HARD", enabled })
+    },
+    [dispatchSync]
+  )
+
+  const handleReviewMistakes = React.useCallback(() => {
+    endedSessionRef.current = false
+    startTimeRef.current = Date.now()
+    cardStartTimeRef.current = Date.now()
+    dispatchSync({ type: "RETRY_FORGOTTEN" })
+  }, [dispatchSync])
+
+  // Tự động phát âm khi chuyển sang thẻ mới nếu AppSettings.autoPlayAudio đang bật
+  React.useEffect(() => {
+    if (
+      loading ||
+      queueState.isFinished ||
+      isReviewingHistory ||
+      isAutoPlay ||
+      isReverse ||
+      !settings.autoPlayAudio ||
+      !activeSlot?.card
+    ) {
+      return
+    }
+    const timer = setTimeout(() => {
+      speak(activeSlot.card.term)
+    }, 180)
+    return () => clearTimeout(timer)
+  }, [
+    loading,
+    queueState.isFinished,
+    queueState.currentIndex,
+    isReviewingHistory,
+    isAutoPlay,
+    isReverse,
+    settings.autoPlayAudio,
+    activeSlot?.card,
+    speak,
+  ])
+
+  // Auto-play logic (chế độ lướt thẻ tự động)
+  React.useEffect(() => {
+    if (
+      !isAutoPlay ||
+      queueState.isFinished ||
+      isReviewingHistory ||
+      !activeSlot?.card
+    ) {
+      return
+    }
+
+    speak(activeSlot.card.term)
 
     const flipTimer = setTimeout(() => {
-      setIsFlipped(true)
+      if (!stateRef.current.isFlipped) {
+        dispatchSync({ type: "FLIP" })
+      }
     }, 2500)
 
     const nextTimer = setTimeout(() => {
-      if (currentIndex + 1 < cards.length) {
-        setIsFlipped(false)
-        setCurrentIndex((prev) => prev + 1)
-        cardStartTimeRef.current = Date.now()
-      } else {
-        setIsCompleted(true)
-        setIsAutoPlay(false)
-      }
+      setIsAutoPlay(false)
     }, 5500)
 
     return () => {
@@ -249,44 +474,47 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
     }
   }, [
     isAutoPlay,
-    currentIndex,
-    isCompleted,
-    currentCard,
-    handleSpeak,
-    cards.length,
+    queueState.currentIndex,
+    queueState.isFinished,
+    isReviewingHistory,
+    activeSlot?.card,
+    speak,
+    dispatchSync,
   ])
 
-  // Keyboard Shortcuts chuẩn hoá
+  // Keyboard shortcuts: Space lật, 1-4 chấm SM-2 khi đã lật, Z undo, ←/→ xem lịch sử, Esc thoát lịch sử
   useKeyboardShortcuts(
     {
       onFlip: handleFlip,
-      onPrev: handlePrev,
-      onNext: handleNext,
-      onAnswerAgain: () => handleAnswer(false),
-      onAnswerGood: () => handleAnswer(true),
-      onShuffle: () => setIsShuffle((prev) => !prev),
-      onReverse: () => setIsReverse((prev) => !prev),
+      onPrev: canGoPrev ? handlePrevHistory : undefined,
+      onNext: canGoNext ? handleNextHistory : undefined,
+      onAnswerAgain:
+        queueState.isFlipped && !isReviewingHistory
+          ? () => handleGrade("AGAIN")
+          : undefined,
+      onAnswerHard:
+        queueState.isFlipped && !isReviewingHistory
+          ? () => handleGrade("HARD")
+          : undefined,
+      onAnswerGood:
+        queueState.isFlipped && !isReviewingHistory
+          ? () => handleGrade("GOOD")
+          : undefined,
+      onAnswerEasy:
+        queueState.isFlipped && !isReviewingHistory
+          ? () => handleGrade("EASY")
+          : undefined,
+      onUndo: canUndo ? handleUndo : undefined,
+      onEscape: isReviewingHistory ? handleExitHistory : undefined,
+      onShuffle: handleToggleShuffle,
+      onReverse: handleToggleReverse,
       onSpeak: handleSpeak,
       onOpenCheatsheet: () => setCheatsheetOpen(true),
     },
-    { enabled: !isCompleted && !loading }
+    { enabled: !queueState.isFinished && !loading && !cheatsheetOpen }
   )
 
-  // Ôn lại các thẻ làm sai
-  const handleReviewMistakes = () => {
-    if (incorrectCards.length === 0) return
-    setCards(incorrectCards)
-    setCorrectCards([])
-    setIncorrectCards([])
-    setCurrentIndex(0)
-    setIsFlipped(false)
-    setIsCompleted(false)
-    startTimeRef.current = Date.now()
-    cardStartTimeRef.current = Date.now()
-  }
-
-  // Toggle Fullscreen
-  const toggleFullscreen = () => {
+  const toggleFullscreen = React.useCallback(() => {
     if (typeof document !== "undefined") {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {})
@@ -296,36 +524,56 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
         setIsFullscreen(false)
       }
     }
-  }
+  }, [])
 
   return {
-    cards,
+    effectiveSetId,
+    exitHref,
+    cards: queueState.queue,
+    totalCards: queueState.queue.length,
     setName,
     sessionId,
     loading,
-    currentIndex,
-    currentCard,
-    isFlipped,
-    setIsFlipped,
+    currentIndex: Math.min(
+      queueState.currentIndex,
+      Math.max(0, queueState.queue.length - 1)
+    ),
+    currentCard: displayedCard,
+    isRequeued: Boolean(activeSlot?.isRequeued),
+    isReviewingHistory,
+    isFlipped: displayedFlipped,
+    isRawFlipped: queueState.isFlipped,
     isReverse,
-    setIsReverse,
     isShuffle,
-    setIsShuffle,
     isAutoPlay,
     setIsAutoPlay,
     isFullscreen,
     toggleFullscreen,
     cheatsheetOpen,
     setCheatsheetOpen,
-    correctCards,
-    incorrectCards,
-    isCompleted,
+    requeueHardEnabled: queueState.requeueHardEnabled,
+    canUndo,
+    canGoPrev,
+    canGoNext,
+    intervals,
+    announcement: queueState.announcement,
+    gradeCounts,
+    forgottenCards,
+    correctCount,
+    incorrectCount,
+    totalAnswered: queueState.history.length,
+    isCompleted: queueState.isFinished,
     totalDuration,
     handleFlip,
     handleSpeak,
-    handleAnswer,
-    handlePrev,
-    handleNext,
+    handleGrade,
+    handleUndo,
+    handlePrevHistory,
+    handleNextHistory,
+    handleExitHistory,
+    handleToggleShuffle,
+    handleToggleReverse,
+    handleToggleRequeueHard,
     handleRestart: () => initSession(isShuffle),
     handleReviewMistakes,
   }

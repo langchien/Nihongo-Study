@@ -31,7 +31,7 @@ export function FlashcardBackView({
             onSpeak()
           }}
           className="bg-primary/10 text-primary hover:bg-primary/20 rounded-full p-2 transition-colors"
-          title="Phát âm tiếng Nhật"
+          title="Phát âm tiếng Nhật (Phím A)"
         >
           <Volume2 className="size-4" />
         </button>
@@ -69,24 +69,9 @@ export function FlashcardBackView({
           </>
         )}
 
-        {/* Kanji Specific Info if available */}
-        {(card.onReading || card.kunReading || card.strokeCount) && (
-          <div className="border-border/60 mx-auto flex max-w-sm flex-wrap items-center justify-center gap-3 border-t pt-2 text-[11px]">
-            {card.strokeCount && (
-              <span className="text-muted-foreground">
-                Số nét: <b>{card.strokeCount}</b>
-              </span>
-            )}
-            {card.onReading && (
-              <span className="text-muted-foreground">
-                Âm On: <b>{card.onReading}</b>
-              </span>
-            )}
-            {card.kunReading && (
-              <span className="text-muted-foreground">
-                Âm Kun: <b>{card.kunReading}</b>
-              </span>
-            )}
+        {card.note && (
+          <div className="text-muted-foreground mx-auto max-w-md text-xs italic">
+            {card.note}
           </div>
         )}
 
@@ -104,7 +89,7 @@ export function FlashcardBackView({
 
       {/* Bottom Back Controls */}
       <div className="text-muted-foreground text-center text-xs">
-        Đánh giá mức độ ghi nhớ của bạn
+        Chọn mức độ ghi nhớ (1–4) để lên lịch lặp lại ngắt quãng SM-2
       </div>
     </div>
   )

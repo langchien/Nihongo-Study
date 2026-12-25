@@ -62,7 +62,6 @@ export const SetResponseSchema = z.object({
   sourceLanguage: z.string(),
   targetLanguage: z.string(),
   folderId: z.string().nullable().optional(),
-  userId: z.string(),
   cardCount: z.number(),
   createdAt: z.union([z.date(), z.string()]),
   updatedAt: z.union([z.date(), z.string()]),

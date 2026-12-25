@@ -47,9 +47,21 @@ export function SetDetailClient({
       <div className="flex flex-col gap-4">
         <SetCardsToolbar
           totalCards={initialSet.cards.length}
+          filteredCount={ops.filteredCards.length}
           selectedCount={ops.selectedCardIds.size}
           searchQuery={ops.searchCard}
           onSearchChange={ops.setSearchCard}
+          availableTags={availableTags}
+          filterJlpt={ops.filterJlpt}
+          onFilterJlptChange={ops.setFilterJlpt}
+          filterWordType={ops.filterWordType}
+          onFilterWordTypeChange={ops.setFilterWordType}
+          filterTagId={ops.filterTagId}
+          onFilterTagIdChange={ops.setFilterTagId}
+          filterStatus={ops.filterStatus}
+          onFilterStatusChange={ops.setFilterStatus}
+          hasActiveFilters={ops.hasActiveFilters}
+          onResetFilters={ops.resetFilters}
           onBulkTag={ops.openBulkTagDialog}
           onBulkDelete={ops.openBulkDeleteDialog}
         />

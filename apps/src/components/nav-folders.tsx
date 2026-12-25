@@ -141,7 +141,7 @@ function FolderTreeItem({
                     id: node.id,
                     name: node.name,
                     description: node.description,
-                    parentId: node.parentId,
+                    parentId: node.parentId ?? null,
                   })
                 }
                 className="cursor-pointer gap-2"

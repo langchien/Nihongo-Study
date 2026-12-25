@@ -1,7 +1,10 @@
 "use client"
 
 import * as React from "react"
-import type { NormalizedAppSettings } from "@/lib/dal/settings"
+import {
+  DEFAULT_APP_SETTINGS,
+  type NormalizedAppSettings,
+} from "@/lib/dal/settings"
 import type { FontSizeSetting, JapaneseFontSetting } from "@/schemas/settings"
 
 interface AppSettingsContextValue {
@@ -69,4 +72,12 @@ export function useAppSettings(): AppSettingsContextValue {
     )
   }
   return ctx
+}
+
+/**
+ * Đọc `AppSettings` an toàn trong các hook dùng chung (trả về mặc định nếu ngoài Provider).
+ */
+export function useOptionalAppSettings(): NormalizedAppSettings {
+  const ctx = React.use(AppSettingsContext)
+  return ctx?.settings ?? DEFAULT_APP_SETTINGS
 }

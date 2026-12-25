@@ -7,6 +7,7 @@ import { StudySummaryActions } from "./study-summary-actions"
 
 export interface StudySummaryProps {
   setId?: string
+  exitHref?: string
   setName?: string
   mode: string
   totalCards: number
@@ -20,6 +21,7 @@ export interface StudySummaryProps {
 
 export function StudySummary({
   setId,
+  exitHref,
   setName,
   mode,
   totalCards,
@@ -51,6 +53,7 @@ export function StudySummary({
           onReviewMistakes={onReviewMistakes}
           onRestart={onRestart}
           setId={setId}
+          exitHref={exitHref}
         />
       </div>
     </div>

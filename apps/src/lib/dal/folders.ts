@@ -5,7 +5,6 @@ export interface FolderNode {
   name: string
   description?: string | null
   parentId?: string | null
-  userId: string
   order: number
   createdAt: Date
   updatedAt: Date
@@ -18,11 +17,10 @@ export interface FolderNode {
 }
 
 /**
- * Lấy cây thư mục lồng nhau (Tree Structure) của người dùng
+ * Lấy cây thư mục lồng nhau (Tree Structure)
  */
-export async function getFoldersTree(userId: string): Promise<FolderNode[]> {
+export async function getFoldersTree(): Promise<FolderNode[]> {
   const allFolders = await prisma.folder.findMany({
-    where: { userId },
     orderBy: [{ order: "asc" }, { name: "asc" }],
     include: {
       studySets: {
@@ -44,7 +42,6 @@ export async function getFoldersTree(userId: string): Promise<FolderNode[]> {
       name: f.name,
       description: f.description,
       parentId: f.parentId,
-      userId: f.userId,
       order: f.order,
       createdAt: f.createdAt,
       updatedAt: f.updatedAt,
@@ -68,11 +65,10 @@ export async function getFoldersTree(userId: string): Promise<FolderNode[]> {
 }
 
 /**
- * Lấy danh sách phẳng (Flat list) tất cả thư mục của người dùng
+ * Lấy danh sách phẳng (Flat list) tất cả thư mục
  */
-export async function getFoldersFlat(userId: string) {
+export async function getFoldersFlat() {
   return prisma.folder.findMany({
-    where: { userId },
     orderBy: [{ order: "asc" }, { name: "asc" }],
     include: {
       studySets: {
@@ -90,9 +86,9 @@ export async function getFoldersFlat(userId: string) {
 /**
  * Lấy chi tiết thư mục theo ID kèm thư mục con trực tiếp và các bộ thẻ
  */
-export async function getFolderById(id: string, userId: string) {
-  return prisma.folder.findFirst({
-    where: { id, userId },
+export async function getFolderById(id: string) {
+  return prisma.folder.findUnique({
+    where: { id },
     include: {
       parent: {
         select: { id: true, name: true },
@@ -129,8 +125,7 @@ export async function getFolderById(id: string, userId: string) {
  */
 export async function isDescendantFolder(
   folderId: string,
-  targetParentId: string,
-  userId: string
+  targetParentId: string
 ): Promise<boolean> {
   if (folderId === targetParentId) return true
 
@@ -143,8 +138,8 @@ export async function isDescendantFolder(
     visited.add(currentId)
 
     const parentFolder: { parentId: string | null } | null =
-      await prisma.folder.findFirst({
-        where: { id: currentId, userId },
+      await prisma.folder.findUnique({
+        where: { id: currentId },
         select: { parentId: true },
       })
 

@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterSrsMutation } from "@/lib/revalidate"
 import {
   StartSessionSchema,
   AnswerQuestionSchema,
@@ -16,11 +15,17 @@ import {
   getMistakeCards,
   type StudyCardItem,
 } from "@/lib/dal/study"
-import { processSRSReview } from "@/lib/srs"
+import {
+  recordSrsReviewTx,
+  type SrsGrade,
+  type SrsReviewSnapshot,
+  type SrsState,
+} from "@/lib/srs"
+import { APP_TIMEZONE, getDateKeyInTimezone } from "@/lib/srs/streak"
+import { APP_SETTINGS_ID } from "@/schemas/settings"
 import type { ActionResponse } from "./sets"
 import type {
   StudySession,
-  SRSData,
   StudyMode,
   JLPTLevel,
 } from "@/generated/prisma/client"
@@ -32,25 +37,18 @@ export interface StartSessionResult {
 }
 
 export interface AnswerCardResult {
-  srsData: SRSData
+  srsState: SrsState
+  snapshot: SrsReviewSnapshot
   session: StudySession | null
 }
 
 /**
- * Server Action: Bắt đầu một phiên học tập mới (Flashcard, Learn, Quiz, Write, Match, Listen)
+ * Server Action: Bắt đầu một phiên học tập từ vựng mới (Flashcard, Learn, Test, Match, Write, Listen)
  */
 export async function startStudySessionAction(
   input: StartSessionBody
 ): Promise<ActionResponse<StartSessionResult>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để bắt đầu phiên học.",
-      }
-    }
-
     const validation = StartSessionSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -61,26 +59,28 @@ export async function startStudySessionAction(
       }
     }
 
-    const { studySetId, mode } = validation.data
+    const { studySetId, mode, scopeLabel } = validation.data
 
     if (studySetId) {
-      const set = await prisma.studySet.findFirst({
-        where: { id: studySetId, userId: user.id },
+      const set = await prisma.studySet.findUnique({
+        where: { id: studySetId },
+        select: { id: true },
       })
       if (!set) {
         return {
           success: false,
-          error: "Bộ thẻ không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+          error: "Bộ thẻ không tồn tại.",
         }
       }
     }
 
-    const cards = await getCardsForStudySession(user.id, validation.data)
+    const cards = await getCardsForStudySession(validation.data)
 
     const session = await prisma.studySession.create({
       data: {
-        userId: user.id,
+        domain: "VOCAB",
         studySetId: studySetId || null,
+        scopeLabel: scopeLabel || null,
         mode,
         startedAt: new Date(),
         totalCards: cards.length,
@@ -99,26 +99,19 @@ export async function startStudySessionAction(
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi startStudySessionAction:", error)
+    console.error("Lỗi startStudySessionAction:", error)
     return { success: false, error: "Đã xảy ra lỗi khi bắt đầu phiên học." }
   }
 }
 
 /**
- * Server Action: Ghi nhận kết quả trả lời một câu hỏi và cập nhật SRS
+ * Server Action: Ghi nhận kết quả trả lời 1 thẻ từ vựng qua lõi SM-2 nguyên tử (`recordSrsReviewTx`)
+ * Cập nhật đồng bộ SrsProgress, MistakeBank (khi AGAIN), DailyStats, AppSettings (Streak) và StudySession.
  */
 export async function answerCardAction(
   input: AnswerQuestionBody
 ): Promise<ActionResponse<AnswerCardResult>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = AnswerQuestionSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -129,58 +122,69 @@ export async function answerCardAction(
       }
     }
 
-    const { sessionId, cardId, isCorrect, timeTaken } = validation.data
+    const { sessionId, cardId, isCorrect, grade: explicitGrade, timeTaken } =
+      validation.data
+    const grade: SrsGrade = explicitGrade ?? (isCorrect ? "GOOD" : "AGAIN")
+    const effectiveCorrect = grade !== "AGAIN"
 
-    const card = await prisma.card.findUnique({
-      where: { id: cardId },
-      select: { id: true },
-    })
-
-    if (!card) {
-      return { success: false, error: "Thẻ học tập không tồn tại." }
-    }
-
-    const updatedSRS = await processSRSReview({
-      userId: user.id,
-      cardId,
-      isCorrect,
-      timeTaken: timeTaken || 0,
-    })
-
-    let updatedSession: StudySession | null = null
-    if (sessionId) {
-      const session = await prisma.studySession.findFirst({
-        where: { id: sessionId, userId: user.id },
+    const result = await prisma.$transaction(async (tx) => {
+      const srsResult = await recordSrsReviewTx(tx, {
+        itemType: "CARD",
+        itemId: cardId,
+        grade,
+        timeSpentSeconds: timeTaken || 0,
       })
 
-      if (session) {
-        const newCorrect = session.correctCards + (isCorrect ? 1 : 0)
-        const newIncorrect = session.incorrectCards + (isCorrect ? 0 : 1)
-        const answeredTotal = newCorrect + newIncorrect
-        const score =
-          answeredTotal > 0 ? Math.round((newCorrect / answeredTotal) * 100) : 0
-
-        updatedSession = await prisma.studySession.update({
+      let updatedSession: StudySession | null = null
+      if (sessionId) {
+        const session = await tx.studySession.findUnique({
           where: { id: sessionId },
-          data: {
-            correctCards: newCorrect,
-            incorrectCards: newIncorrect,
-            duration: { increment: timeTaken || 0 },
-            score,
-          },
         })
+
+        if (session) {
+          const newCorrect = session.correctCards + (effectiveCorrect ? 1 : 0)
+          const newIncorrect =
+            session.incorrectCards + (effectiveCorrect ? 0 : 1)
+          const answeredTotal = newCorrect + newIncorrect
+          const score =
+            answeredTotal > 0
+              ? Math.round((newCorrect / answeredTotal) * 100)
+              : 0
+
+          updatedSession = await tx.studySession.update({
+            where: { id: sessionId },
+            data: {
+              correctCards: newCorrect,
+              incorrectCards: newIncorrect,
+              duration: { increment: timeTaken || 0 },
+              score,
+            },
+          })
+        }
       }
-    }
+
+      return { srsResult, updatedSession }
+    })
+
+    revalidateAfterSrsMutation({
+      itemType: "CARD",
+      recordedMistake: grade === "AGAIN",
+      studySetId: result.srsResult.studySetId,
+    })
 
     return {
       success: true,
       data: {
-        srsData: updatedSRS,
-        session: updatedSession,
+        srsState: result.srsResult.state,
+        snapshot: result.srsResult.snapshot,
+        session: result.updatedSession,
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi answerCardAction:", error)
+    if (error instanceof Error && error.message === "NOT_FOUND") {
+      return { success: false, error: "Thẻ học tập không tồn tại." }
+    }
+    console.error("Lỗi answerCardAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi lưu kết quả câu trả lời.",
@@ -189,20 +193,13 @@ export async function answerCardAction(
 }
 
 /**
- * Server Action: Kết thúc phiên học và lưu tổng kết
+ * Server Action: Kết thúc phiên học và lưu tổng kết.
+ * Riêng với `Test` và `Match`, tự động cộng `timeSpent` vào `DailyStats`.
  */
 export async function endStudySessionAction(
   input: EndSessionBody
 ): Promise<ActionResponse<StudySession>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để kết thúc phiên học.",
-      }
-    }
-
     const validation = EndSessionSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -217,6 +214,7 @@ export async function endStudySessionAction(
       sessionId,
       studySetId,
       mode,
+      scopeLabel,
       duration,
       totalCards,
       correctCards,
@@ -224,19 +222,44 @@ export async function endStudySessionAction(
       score,
     } = validation.data
 
-    let session: StudySession | null = null
+    const now = new Date()
+    const safeDuration = Math.max(0, Math.round(duration))
 
-    if (sessionId) {
-      const existing = await prisma.studySession.findFirst({
-        where: { id: sessionId, userId: user.id },
-      })
+    const session = await prisma.$transaction(async (tx) => {
+      let savedSession: StudySession | null = null
 
-      if (existing) {
-        session = await prisma.studySession.update({
+      if (sessionId) {
+        const existing = await tx.studySession.findUnique({
           where: { id: sessionId },
+          select: { id: true },
+        })
+
+        if (existing) {
+          savedSession = await tx.studySession.update({
+            where: { id: sessionId },
+            data: {
+              endedAt: now,
+              duration: safeDuration,
+              totalCards,
+              correctCards,
+              incorrectCards,
+              score,
+              ...(scopeLabel !== undefined ? { scopeLabel } : {}),
+            },
+          })
+        }
+      }
+
+      if (!savedSession) {
+        savedSession = await tx.studySession.create({
           data: {
-            endedAt: new Date(),
-            duration,
+            domain: "VOCAB",
+            studySetId: studySetId || null,
+            scopeLabel: scopeLabel || null,
+            mode,
+            startedAt: new Date(now.getTime() - safeDuration * 1000),
+            endedAt: now,
+            duration: safeDuration,
             totalCards,
             correctCards,
             incorrectCards,
@@ -244,34 +267,43 @@ export async function endStudySessionAction(
           },
         })
       }
-    }
 
-    if (!session) {
-      session = await prisma.studySession.create({
-        data: {
-          userId: user.id,
-          studySetId: studySetId || null,
-          mode,
-          startedAt: new Date(Date.now() - duration * 1000),
-          endedAt: new Date(),
-          duration,
-          totalCards,
-          correctCards,
-          incorrectCards,
-          score,
-        },
-      })
-    }
+      // Test & Match không gọi recordSrsReviewTx từng thẻ nên cộng thời gian học trực tiếp vào DailyStats
+      if ((mode === "Test" || mode === "Match") && safeDuration > 0) {
+        const todayDateKey = getDateKeyInTimezone(now, APP_TIMEZONE)
+        const settingsRow = await tx.appSettings.findUnique({
+          where: { id: APP_SETTINGS_ID },
+          select: { currentStreak: true },
+        })
 
-    revalidatePath("/dashboard")
-    revalidatePath("/stats")
+        await tx.dailyStats.upsert({
+          where: { date: todayDateKey },
+          create: {
+            date: todayDateKey,
+            timeSpent: safeDuration,
+            streak: settingsRow?.currentStreak ?? 0,
+          },
+          update: {
+            timeSpent: { increment: safeDuration },
+          },
+        })
+      }
+
+      return savedSession
+    })
+
+    revalidateAfterSrsMutation({
+      itemType: "CARD",
+      recordedMistake: false,
+      studySetId: studySetId ?? session.studySetId,
+    })
 
     return {
       success: true,
       data: session,
     }
   } catch (error) {
-    console.error("❌ Lỗi endStudySessionAction:", error)
+    console.error("Lỗi endStudySessionAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi kết thúc phiên học.",
@@ -280,7 +312,7 @@ export async function endStudySessionAction(
 }
 
 /**
- * Server Action: Bắt đầu phiên ôn tập thẻ sai
+ * Server Action: Bắt đầu phiên ôn tập thẻ sai từ MistakeBank
  */
 export async function startReviewMistakesAction(input: {
   studySetId?: string | null
@@ -289,82 +321,23 @@ export async function startReviewMistakesAction(input: {
   shuffle?: boolean
 }): Promise<ActionResponse<StartSessionResult>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để ôn tập lỗi sai." }
-    }
-
     const { studySetId, mode = "Flashcard", limit, shuffle = true } = input
 
-    const mistakeItems = await prisma.sRSData.findMany({
-      where: {
-        userId: user.id,
-        incorrectCount: { gt: 0 },
-        ...(studySetId ? { card: { studySetId } } : {}),
-      },
-      orderBy: { incorrectCount: "desc" },
-      include: {
-        card: {
-          include: {
-            studySet: { select: { id: true, name: true } },
-            cardTags: {
-              include: {
-                tag: { select: { id: true, name: true, color: true } },
-              },
-            },
-          },
-        },
-      },
+    const cards = await getCardsForStudySession({
+      studySetId: studySetId || null,
+      mode,
+      targetMode: "mistakes",
+      shuffle,
+      limit,
+      filterByStatus: "All",
+      filterByTags: [],
     })
-
-    let cards: StudyCardItem[] = mistakeItems.map((srs) => ({
-      id: srs.card.id,
-      studySetId: srs.card.studySetId,
-      term: srs.card.term,
-      reading: srs.card.reading,
-      definition: srs.card.definition,
-      example: srs.card.example,
-      exampleTranslation: srs.card.exampleTranslation,
-      imageUrl: srs.card.imageUrl,
-      audioUrl: srs.card.audioUrl,
-      note: srs.card.note,
-      jlptLevel: srs.card.jlptLevel,
-      wordType: srs.card.wordType,
-      radicals: srs.card.radicals,
-      strokeCount: srs.card.strokeCount,
-      onReading: srs.card.onReading,
-      kunReading: srs.card.kunReading,
-      compounds: srs.card.compounds,
-      order: srs.card.order,
-      tags: srs.card.cardTags.map((ct) => ct.tag),
-      srsData: {
-        id: srs.id,
-        status: srs.status,
-        easeFactor: srs.easeFactor,
-        interval: srs.interval,
-        repetitions: srs.repetitions,
-        correctCount: srs.correctCount,
-        incorrectCount: srs.incorrectCount,
-        nextReviewDate: srs.nextReviewDate,
-      },
-      studySet: srs.card.studySet,
-    }))
-
-    if (shuffle) {
-      for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1))
-        ;[cards[i], cards[j]] = [cards[j], cards[i]]
-      }
-    }
-
-    if (limit && limit > 0) {
-      cards = cards.slice(0, limit)
-    }
 
     const session = await prisma.studySession.create({
       data: {
-        userId: user.id,
+        domain: "VOCAB",
         studySetId: studySetId || null,
+        scopeLabel: studySetId ? "Lỗi sai trong bộ thẻ" : "Tất cả lỗi sai từ vựng",
         mode,
         startedAt: new Date(),
         totalCards: cards.length,
@@ -383,7 +356,7 @@ export async function startReviewMistakesAction(input: {
       },
     }
   } catch (error) {
-    console.error("❌ Lỗi startReviewMistakesAction:", error)
+    console.error("Lỗi startReviewMistakesAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi bắt đầu ôn tập thẻ sai.",
@@ -400,18 +373,10 @@ export async function getMistakeCardsAction(options: {
   sortBy?: string
 }) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để xem danh sách lỗi sai.",
-      }
-    }
-
-    const items = await getMistakeCards(user.id, options)
+    const items = await getMistakeCards(options)
     return { success: true, data: items }
   } catch (error) {
-    console.error("❌ Lỗi getMistakeCardsAction:", error)
+    console.error("Lỗi getMistakeCardsAction:", error)
     return { success: false, error: "Đã xảy ra lỗi khi tải danh sách lỗi sai." }
   }
 }

@@ -5,7 +5,6 @@ export interface LibraryStudySetItem {
   sourceLanguage: string
   targetLanguage: string
   folderId?: string | null
-  userId: string
   cardCount: number
   createdAt: string
   updatedAt: string

@@ -13,11 +13,6 @@ export interface CardItem {
   note?: string | null
   jlptLevel?: string | null
   wordType?: string | null
-  radicals?: string | null
-  strokeCount?: number | null
-  onReading?: string | null
-  kunReading?: string | null
-  compounds?: string | null
   order: number
   tags: Array<{ id: string; name: string; color: string }>
   srsData?: {
@@ -34,7 +29,6 @@ export interface SetDetailData {
   sourceLanguage: string
   targetLanguage: string
   folderId?: string | null
-  userId: string
   cardCount: number
   folder?: { id: string; name: string } | null
   cards: CardItem[]

@@ -1,8 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
-import { getCurrentUser } from "@/lib/auth"
+import { revalidateAfterVocabMutation } from "@/lib/revalidate"
 import {
   ReorderCardsSchema,
   BulkTagCardsSchema,
@@ -18,14 +17,6 @@ export async function reorderCardsAction(
   input: ReorderCardsBody
 ): Promise<ActionResponse<{ count: number }>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = ReorderCardsSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -42,7 +33,6 @@ export async function reorderCardsAction(
     const existingCards = await prisma.card.findMany({
       where: {
         id: { in: cardIds },
-        studySet: { userId: user.id },
       },
       select: { id: true, studySetId: true },
     })
@@ -50,8 +40,7 @@ export async function reorderCardsAction(
     if (existingCards.length !== cardIds.length) {
       return {
         success: false,
-        error:
-          "Một hoặc nhiều thẻ không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+        error: "Một hoặc nhiều thẻ không tồn tại.",
       }
     }
 
@@ -65,13 +54,11 @@ export async function reorderCardsAction(
     )
 
     const setId = existingCards[0]?.studySetId
-    if (setId) {
-      revalidatePath(`/sets/${setId}`)
-    }
+    revalidateAfterVocabMutation({ studySetId: setId })
 
     return { success: true, data: { count: items.length } }
   } catch (error) {
-    console.error("❌ Lỗi reorderCardsAction:", error)
+    console.error("Lỗi reorderCardsAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi sắp xếp thứ tự thẻ.",
@@ -86,14 +73,6 @@ export async function bulkTagCardsAction(
   input: BulkTagCardsBody
 ): Promise<ActionResponse<{ success: boolean }>> {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để thực hiện thao tác này.",
-      }
-    }
-
     const validation = BulkTagCardsSchema.safeParse(input)
     if (!validation.success) {
       return {
@@ -109,7 +88,6 @@ export async function bulkTagCardsAction(
     const cards = await prisma.card.findMany({
       where: {
         id: { in: cardIds },
-        studySet: { userId: user.id },
       },
       select: { id: true, studySetId: true },
     })
@@ -117,15 +95,13 @@ export async function bulkTagCardsAction(
     if (cards.length !== cardIds.length) {
       return {
         success: false,
-        error:
-          "Một hoặc nhiều thẻ không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+        error: "Một hoặc nhiều thẻ không tồn tại.",
       }
     }
 
     const tags = await prisma.tag.findMany({
       where: {
         id: { in: tagIds },
-        userId: user.id,
       },
       select: { id: true },
     })
@@ -133,8 +109,7 @@ export async function bulkTagCardsAction(
     if (tags.length !== tagIds.length) {
       return {
         success: false,
-        error:
-          "Một hoặc nhiều nhãn không tồn tại hoặc không thuộc quyền sở hữu của bạn.",
+        error: "Một hoặc nhiều nhãn không tồn tại.",
       }
     }
 
@@ -162,13 +137,11 @@ export async function bulkTagCardsAction(
     })
 
     const setId = cards[0]?.studySetId
-    if (setId) {
-      revalidatePath(`/sets/${setId}`)
-    }
+    revalidateAfterVocabMutation({ studySetId: setId, tagId: tagIds[0] })
 
     return { success: true, data: { success: true } }
   } catch (error) {
-    console.error("❌ Lỗi bulkTagCardsAction:", error)
+    console.error("Lỗi bulkTagCardsAction:", error)
     return {
       success: false,
       error: "Đã xảy ra lỗi máy chủ khi cập nhật nhãn hàng loạt.",
