@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: nihongo_study_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nihongo
+      POSTGRES_PASSWORD: nihongo
+      POSTGRES_DB: nihongo_study
+    ports:
+      - "54322:5432"
+    volumes:
+      - nihongo_study_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nihongo -d nihongo_study"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ./apps
+      dockerfile: Dockerfile
+    container_name: nihongo_study_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "30001:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://nihongo:nihongo@db:5432/nihongo_study?schema=public
+      NEXT_PUBLIC_APP_URL: http://localhost:30001
+    volumes:
+      - nihongo_study_uploads:/app/public/uploads
+
+volumes:
+  nihongo_study_pgdata:
+  nihongo_study_uploads:

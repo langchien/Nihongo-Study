@@ -1,0 +1,508 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ========================================================
+// ENUMS (7 enums hợp nhất Từ vựng & Kanji Hán Việt)
+// ========================================================
+
+enum JLPTLevel {
+  N5
+  N4
+  N3
+  N2
+  N1
+}
+
+enum WordType {
+  Noun
+  Verb
+  IAdjective
+  NaAdjective
+  Adverb
+  Kanji
+  Grammar
+  Other
+}
+
+enum CardStatus {
+  New
+  Learning
+  Review
+  Mastered
+}
+
+enum StudyDomain {
+  VOCAB
+  KANJI
+}
+
+enum StudyMode {
+  // 6 chế độ Từ vựng (NihoMemo)
+  Flashcard
+  Learn
+  Test
+  Match
+  Write
+  Listen
+  // 3 chế độ Kanji Hán Việt (Learn-Kanji)
+  KanjiFlashcard
+  KanjiQuiz
+  GeminiQuiz
+}
+
+enum LearningItemType {
+  CARD
+  KANJI
+  COMPOUND
+}
+
+enum MistakeStatus {
+  ACTIVE
+  MASTERED
+}
+
+// ========================================================
+// NHÓM 1: HỆ THỐNG DÙNG CHUNG (3 bảng)
+// ========================================================
+
+/// 1. Cấu hình toàn cục, mục tiêu ngày và Streak (Singleton id = "default")
+model AppSettings {
+  id                 String   @id @default("default")
+  theme              String   @default("system") // "light" | "dark" | "system"
+  fontSize           String   @default("md") @map("font_size") // "sm" | "md" | "lg"
+  japaneseFont       String   @default("noto") @map("japanese_font") // "noto" | "gothic" | "maru"
+  dailyCardTarget    Int      @default(20) @map("daily_card_target") // 1 - 500
+  dailyTimeTarget    Int      @default(15) @map("daily_time_target") // 1 - 720 phút
+  currentStreak      Int      @default(0) @map("current_streak")
+  longestStreak      Int      @default(0) @map("longest_streak")
+  lastStudyDate      String?  @map("last_study_date") // YYYY-MM-DD (Asia/Ho_Chi_Minh)
+  autoPlayAudio      Boolean  @default(true) @map("auto_play_audio")
+  ttsRate            Float    @default(1.0) @map("tts_rate")
+  ttsVoice           String   @default("") @map("tts_voice")
+  keyboardShortcuts  Boolean  @default(true) @map("keyboard_shortcuts")
+  requeueHardEnabled Boolean  @default(true) @map("requeue_hard_enabled")
+  customShortcuts    Json?    @map("custom_shortcuts")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+/// 2. Thống kê học tập theo từng ngày (YYYY-MM-DD theo Asia/Ho_Chi_Minh)
+model DailyStats {
+  id             String   @id @default(cuid())
+  date           String   @unique // YYYY-MM-DD
+  cardsStudied   Int      @default(0) @map("cards_studied")
+  vocabStudied   Int      @default(0) @map("vocab_studied")
+  kanjiStudied   Int      @default(0) @map("kanji_studied")
+  cardsCorrect   Int      @default(0) @map("cards_correct")
+  cardsIncorrect Int      @default(0) @map("cards_incorrect")
+  timeSpent      Int      @default(0) @map("time_spent") // Số giây học tập
+  newCardsSeen   Int      @default(0) @map("new_cards_seen")
+  reviewCards    Int      @default(0) @map("review_cards")
+  streak         Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("daily_stats")
+}
+
+/// 3. Nhật ký phiên học tập hợp nhất cả Từ vựng & Kanji
+model StudySession {
+  id             String      @id @default(cuid())
+  domain         StudyDomain @default(VOCAB)
+  mode           StudyMode
+  studySetId     String?     @map("study_set_id")
+  lessonId       String?     @map("lesson_id")
+  quizSetId      String?     @map("quiz_set_id")
+  scopeLabel     String?     @map("scope_label")
+  startedAt      DateTime    @default(now()) @map("started_at")
+  endedAt        DateTime?   @map("ended_at")
+  duration       Int         @default(0) // Số giây
+  totalCards     Int         @default(0) @map("total_cards")
+  correctCards   Int         @default(0) @map("correct_cards")
+  incorrectCards Int         @default(0) @map("incorrect_cards")
+  score          Float       @default(0) // Điểm phần trăm (0 - 100)
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  studySet StudySet? @relation(fields: [studySetId], references: [id], onDelete: SetNull)
+  lesson   Lesson?   @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  quizSet  QuizSet?  @relation(fields: [quizSetId], references: [id], onDelete: SetNull)
+
+  @@index([domain, createdAt])
+  @@index([mode])
+  @@index([studySetId])
+  @@index([lessonId])
+  @@index([quizSetId])
+  @@index([createdAt])
+  @@map("study_sessions")
+}
+
+// ========================================================
+// NHÓM 2: PHÂN HỆ TỪ VỰNG / NGỮ PHÁP (5 bảng)
+// ========================================================
+
+/// 4. Thư mục tổ chức bộ thẻ từ vựng (hỗ trợ lồng nhau)
+model Folder {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  parentId    String?  @map("parent_id")
+  order       Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  parent    Folder?    @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[]   @relation("FolderHierarchy")
+  studySets StudySet[]
+
+  @@index([parentId])
+  @@map("folders")
+}
+
+/// 5. Bộ thẻ từ vựng / ngữ pháp (Study Set)
+model StudySet {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  sourceLanguage String   @default("ja") @map("source_language")
+  targetLanguage String   @default("vi") @map("target_language")
+  folderId       String?  @map("folder_id")
+  cardCount      Int      @default(0) @map("card_count")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  folder        Folder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  cards         Card[]
+  studySessions StudySession[]
+
+  @@index([folderId])
+  @@map("study_sets")
+}
+
+/// 6. Thẻ từ vựng / ngữ pháp (đã bỏ 5 cột Kanji rời)
+model Card {
+  id                 String     @id @default(cuid())
+  studySetId         String     @map("study_set_id")
+  term               String
+  reading            String
+  definition         String
+  example            String?
+  exampleTranslation String?    @map("example_translation")
+  imageUrl           String?    @map("image_url")
+  audioUrl           String?    @map("audio_url")
+  note               String?
+  jlptLevel          JLPTLevel? @map("jlpt_level")
+  wordType           WordType?  @map("word_type")
+  order              Int        @default(0)
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  studySet    StudySet     @relation(fields: [studySetId], references: [id], onDelete: Cascade)
+  cardTags    CardTag[]
+  srsProgress SrsProgress?
+  mistake     MistakeBank?
+
+  @@index([studySetId])
+  @@index([jlptLevel])
+  @@index([wordType])
+  @@map("cards")
+}
+
+/// 7. Nhãn phân loại linh hoạt cho thẻ từ vựng
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String   @default("#3B82F6")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cardTags CardTag[]
+
+  @@map("tags")
+}
+
+/// 8. Bảng trung gian nhiều - nhiều giữa Card và Tag
+model CardTag {
+  cardId String @map("card_id")
+  tagId  String @map("tag_id")
+
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, tagId])
+  @@index([cardId])
+  @@index([tagId])
+  @@map("card_tags")
+}
+
+// ========================================================
+// NHÓM 3: PHÂN HỆ KANJI HÁN VIỆT (12 bảng nguyên vẹn)
+// ========================================================
+
+/// 9. Cây thư mục bài học Kanji (tối đa 4 cấp, kèm 2 partial unique index SQL)
+model LessonFolder {
+  id         String   @id @default(cuid())
+  name       String
+  parentId   String?  @map("parent_id")
+  orderIndex Int      @default(0) @map("order_index")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  parent   LessonFolder?  @relation("LessonFolderHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children LessonFolder[] @relation("LessonFolderHierarchy")
+  lessons  Lesson[]
+
+  @@index([parentId, orderIndex])
+  @@map("lesson_folders")
+}
+
+/// 10. Bài học Kanji (VD: N5-01)
+model Lesson {
+  id         String   @id @default(cuid())
+  code       String   @unique // VD: "N5-01"
+  title      String // VD: "Bài 1: Thiên nhiên & Thời gian"
+  jlptLevel  String?  @map("jlpt_level")
+  orderIndex Int      @default(0) @map("order_index")
+  folderId   String?  @map("folder_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  folder        LessonFolder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  kanjis        LessonKanji[]
+  quizSets      QuizSet[]
+  studySessions StudySession[]
+
+  @@index([orderIndex])
+  @@index([folderId, orderIndex])
+  @@map("lessons")
+}
+
+/// 11. Liên kết nhiều - nhiều giữa Lesson và Kanji
+model LessonKanji {
+  lessonId   String @map("lesson_id")
+  kanjiId    String @map("kanji_id")
+  orderIndex Int    @default(0) @map("order_index")
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  kanji  Kanji  @relation(fields: [kanjiId], references: [id], onDelete: Cascade)
+
+  @@id([lessonId, kanjiId])
+  @@index([kanjiId])
+  @@map("lesson_kanjis")
+}
+
+/// 12. Chữ Hán (thuần Hán Việt & chiết tự, không lưu âm đọc Kana)
+model Kanji {
+  id            String   @id @default(cuid())
+  character     String   @unique // VD: "電"
+  hanViet       String   @map("han_viet") // VD: "ĐIỆN" (luôn in hoa)
+  meaningVi     String   @map("meaning_vi") // VD: "Điện, tia chớp"
+  mnemonic      String   @db.Text // Câu chuyện chiết tự tiếng Việt
+  jlptLevel     String?  @map("jlpt_level") // VD: "N5", "N4"
+  similarKanjis String[] @default([]) @map("similar_kanjis") // VD: ["雷", "雪", "雲"]
+  isLearned     Boolean  @default(false) @map("is_learned")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  lessons       LessonKanji[]
+  radicals      KanjiRadical[]
+  topics        KanjiTopic[]
+  compounds     CompoundKanji[]
+  mistake       MistakeBank?
+  quizQuestions QuizQuestion[]
+  srsProgress   SrsProgress?
+
+  @@index([isLearned])
+  @@map("kanjis")
+}
+
+/// 13. Bộ thủ & biến thể bộ thủ
+model Radical {
+  id          String  @id @default(cuid())
+  symbol      String  @unique // VD: "氵" hoặc "雨"
+  nameVi      String  @map("name_vi") // VD: "Thủy" hoặc "Vũ"
+  meaningVi   String  @map("meaning_vi") // VD: "Nước" hoặc "Mưa"
+  variantOfId String? @map("variant_of_id") // Trỏ tới bộ gốc nếu là biến thể (VD: 氵 -> 水)
+
+  variantOf Radical?       @relation("RadicalVariants", fields: [variantOfId], references: [id], onDelete: SetNull)
+  variants  Radical[]      @relation("RadicalVariants")
+  kanjis    KanjiRadical[]
+
+  @@index([variantOfId])
+  @@map("radicals")
+}
+
+/// 14. Liên kết Kanji và Bộ thủ (mỗi chữ đúng 1 bộ chính isPrimary = true)
+model KanjiRadical {
+  kanjiId   String  @map("kanji_id")
+  radicalId String  @map("radical_id")
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  kanji   Kanji   @relation(fields: [kanjiId], references: [id], onDelete: Cascade)
+  radical Radical @relation(fields: [radicalId], references: [id], onDelete: Cascade)
+
+  @@id([kanjiId, radicalId])
+  @@index([radicalId])
+  @@map("kanji_radicals")
+}
+
+/// 15. Chủ đề phân loại Kanji
+model Topic {
+  id   String @id @default(cuid())
+  name String @unique // VD: "Thời gian", "Di chuyển", "Công sở"
+
+  kanjis KanjiTopic[]
+
+  @@map("topics")
+}
+
+/// 16. Liên kết nhiều - nhiều giữa Kanji và Topic
+model KanjiTopic {
+  kanjiId String @map("kanji_id")
+  topicId String @map("topic_id")
+
+  kanji Kanji @relation(fields: [kanjiId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([kanjiId, topicId])
+  @@index([topicId])
+  @@map("kanji_topics")
+}
+
+/// 17. Từ ghép Kanji (Hán Việt + nghĩa tiếng Việt)
+model Compound {
+  id        String   @id @default(cuid())
+  word      String   @unique // VD: "電車"
+  hanViet   String   @map("han_viet") // VD: "Điện xa"
+  meaningVi String   @map("meaning_vi") // VD: "Tàu điện"
+  note      String?  @db.Text // Giải thích ghép nghĩa
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  kanjis        CompoundKanji[]
+  mistake       MistakeBank?
+  quizQuestions QuizQuestion[]
+  srsProgress   SrsProgress?
+
+  @@map("compounds")
+}
+
+/// 18. Liên kết Từ ghép và các chữ Hán thành phần theo vị trí
+model CompoundKanji {
+  compoundId String @map("compound_id")
+  kanjiId    String @map("kanji_id")
+  position   Int    @default(0) // Vị trí chữ Hán trong từ ghép (0, 1, 2...)
+
+  compound Compound @relation(fields: [compoundId], references: [id], onDelete: Cascade)
+  kanji    Kanji    @relation(fields: [kanjiId], references: [id], onDelete: Cascade)
+
+  @@id([compoundId, kanjiId, position])
+  @@index([kanjiId])
+  @@map("compound_kanjis")
+}
+
+/// 19. Bộ đề trắc nghiệm ngữ cảnh (Gemini Quiz)
+model QuizSet {
+  id          String   @id @default(cuid())
+  title       String
+  description String?  @db.Text
+  lessonId    String?  @map("lesson_id")
+  tags        String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  lesson        Lesson?        @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  questions     QuizQuestion[]
+  studySessions StudySession[]
+
+  @@index([lessonId])
+  @@map("quiz_sets")
+}
+
+/// 20. Câu hỏi trong Bộ đề trắc nghiệm ngữ cảnh
+model QuizQuestion {
+  id                 String   @id @default(cuid())
+  quizSetId          String   @map("quiz_set_id")
+  orderIndex         Int      @default(0) @map("order_index")
+  prompt             String   @db.Text
+  hint               String?  @db.Text
+  options            Json // Mảng 4 phần tử: { label: string, isCorrect: boolean, rationale: string }
+  targetKanjiChar    String?  @map("target_kanji_char")
+  targetCompoundWord String?  @map("target_compound_word")
+  targetKanjiId      String?  @map("target_kanji_id")
+  targetCompoundId   String?  @map("target_compound_id")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  quizSet        QuizSet   @relation(fields: [quizSetId], references: [id], onDelete: Cascade)
+  targetKanji    Kanji?    @relation(fields: [targetKanjiId], references: [id], onDelete: SetNull)
+  targetCompound Compound? @relation(fields: [targetCompoundId], references: [id], onDelete: SetNull)
+
+  @@index([quizSetId, orderIndex])
+  @@index([targetKanjiId])
+  @@index([targetCompoundId])
+  @@map("quiz_questions")
+}
+
+// ========================================================
+// NHÓM 4: 2 BẢNG LÕI HỢP NHẤT (SRS & SỔ TAY LỖI SAI)
+// ========================================================
+
+/// 21. Tiến độ lặp lại ngắt quãng (SM-2 chuẩn) dùng chung cho CARD, KANJI và COMPOUND
+model SrsProgress {
+  id             String           @id @default(cuid())
+  itemType       LearningItemType @map("item_type")
+  cardId         String?          @unique @map("card_id")
+  kanjiId        String?          @unique @map("kanji_id")
+  compoundId     String?          @unique @map("compound_id")
+  status         CardStatus       @default(New)
+  ease           Float            @default(2.5)
+  intervalDays   Float            @default(0) @map("interval_days")
+  repetitions    Int              @default(0)
+  lapses         Int              @default(0)
+  correctCount   Int              @default(0) @map("correct_count")
+  incorrectCount Int              @default(0) @map("incorrect_count")
+  dueAt          DateTime         @default(now()) @map("due_at")
+  lastReviewedAt DateTime?        @map("last_reviewed_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  card     Card?     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  kanji    Kanji?    @relation(fields: [kanjiId], references: [id], onDelete: Cascade)
+  compound Compound? @relation(fields: [compoundId], references: [id], onDelete: Cascade)
+
+  @@index([itemType, dueAt])
+  @@index([itemType, status])
+  @@index([dueAt])
+  @@index([status])
+  @@map("srs_progress")
+}
+
+/// 22. Sổ tay lỗi sai hợp nhất dùng chung cho CARD, KANJI và COMPOUND
+model MistakeBank {
+  id          String           @id @default(cuid())
+  itemType    LearningItemType @map("item_type")
+  cardId      String?          @unique @map("card_id")
+  kanjiId     String?          @unique @map("kanji_id")
+  compoundId  String?          @unique @map("compound_id")
+  wrongCount  Int              @default(1) @map("wrong_count")
+  lastWrongAt DateTime         @default(now()) @map("last_wrong_at")
+  status      MistakeStatus    @default(ACTIVE)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  card     Card?     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  kanji    Kanji?    @relation(fields: [kanjiId], references: [id], onDelete: Cascade)
+  compound Compound? @relation(fields: [compoundId], references: [id], onDelete: Cascade)
+
+  @@index([itemType, status, wrongCount])
+  @@index([status, wrongCount])
+  @@index([status, lastWrongAt])
+  @@map("mistake_bank")
+}

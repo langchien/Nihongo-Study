@@ -1,0 +1,37 @@
+# Tài liệu tham khảo tạm thời từ 2 dự án gốc (không commit)
+.ref-docs/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build & caches
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Generated Prisma client
+apps/src/generated/
+generated/
+
+# Static assets tải bằng script / upload cục bộ
+apps/public/kanjivg/
+apps/public/uploads/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
