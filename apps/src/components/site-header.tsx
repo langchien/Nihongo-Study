@@ -41,38 +41,53 @@ interface SiteHeaderProps {
   onOpenShortcuts?: () => void
 }
 
-function getPageTitle(pathname: string): { parent?: string; title: string } {
-  if (pathname === "/dashboard" || pathname === "/") {
-    return { title: "Bảng điều khiển" }
+export function getPageTitle(pathname: string): {
+  parent?: string
+  title: string
+} {
+  if (pathname === "/" || pathname === "/dashboard") {
+    return { title: "Tổng quan" }
+  }
+  if (pathname === "/kanji") {
+    return { parent: "Kanji Hán Việt", title: "Học chữ mới" }
+  }
+  if (pathname.startsWith("/kanji/flashcards")) {
+    return { parent: "Kanji Hán Việt", title: "Flashcard SM-2" }
+  }
+  if (pathname.startsWith("/kanji/quiz")) {
+    return { parent: "Kanji Hán Việt", title: "Trắc nghiệm Kanji" }
   }
   if (pathname.startsWith("/library")) {
-    return { parent: "Học tập", title: "Thư viện bộ thẻ" }
+    return { parent: "Từ vựng", title: "Thư viện bộ thẻ" }
   }
   if (pathname.startsWith("/sets")) {
-    return { parent: "Thư viện", title: "Chi tiết bộ thẻ" }
+    return { parent: "Từ vựng", title: "Chi tiết bộ thẻ" }
   }
   if (pathname.startsWith("/tags")) {
-    return { parent: "Quản lý", title: "Nhãn phân loại" }
+    return { parent: "Từ vựng", title: "Nhãn phân loại" }
   }
-  if (pathname === "/study/mistakes") {
-    return { parent: "Ôn tập", title: "Sổ tay lỗi sai" }
+  if (pathname === "/mistakes" || pathname.startsWith("/mistakes/") || pathname === "/study/mistakes") {
+    return { parent: "Tổng quan", title: "Sổ tay lỗi sai" }
   }
   if (pathname.startsWith("/study")) {
-    return { parent: "Ôn tập", title: "Học bộ thẻ" }
+    return { parent: "Từ vựng", title: "Luyện tập bộ thẻ" }
   }
   if (pathname.startsWith("/calendar")) {
-    return { parent: "Kế hoạch", title: "Lịch ôn tập SRS" }
+    return { parent: "Tổng quan", title: "Lịch ôn tập SRS" }
   }
   if (pathname.startsWith("/stats")) {
-    return { parent: "Tiến độ", title: "Thống kê học tập" }
+    return { parent: "Tổng quan", title: "Thống kê học tập" }
   }
   if (pathname.startsWith("/import-export")) {
-    return { parent: "Công cụ", title: "Nhập / Xuất dữ liệu" }
+    return { parent: "Hệ thống", title: "Nhập / Xuất & Sao lưu" }
   }
   if (pathname.startsWith("/settings")) {
-    return { parent: "Hệ thống", title: "Cài đặt tài khoản" }
+    return { parent: "Hệ thống", title: "Cài đặt ứng dụng" }
   }
-  return { title: "NihoMemo" }
+  if (pathname.startsWith("/guide")) {
+    return { parent: "Hệ thống", title: "Hướng dẫn sử dụng" }
+  }
+  return { title: APP_NAME }
 }
 
 export function SiteHeader({
@@ -83,23 +98,23 @@ export function SiteHeader({
   onOpenShortcuts,
 }: SiteHeaderProps) {
   const { toggleSidebar } = useSidebar()
-  const pathname = usePathname()
+  const pathname = usePathname() || "/"
   const pageInfo = getPageTitle(pathname)
 
   return (
     <header className="bg-background/95 sticky top-0 z-50 flex h-(--header-height) w-full items-center border-b backdrop-blur-md">
       <div className="flex w-full items-center justify-between gap-3 px-4">
         {/* Left Side: Toggle Sidebar + Brand + Breadcrumbs */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <Button
             className="size-8 cursor-pointer"
             variant="ghost"
             size="icon"
             onClick={toggleSidebar}
-            title="Đóng / mở sidebar"
+            title="Đóng / mở sidebar (Ctrl+B)"
           >
             <PanelLeft className="size-4" />
-            <span className="sr-only">Toggle Sidebar</span>
+            <span className="sr-only">Đóng hoặc mở thanh điều hướng</span>
           </Button>
 
           <Separator
@@ -108,8 +123,8 @@ export function SiteHeader({
           />
 
           {/* Brand Logo */}
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="from-primary flex size-7 items-center justify-center rounded-lg bg-gradient-to-br to-rose-600 text-xs font-bold text-white shadow-xs">
+          <Link href="/" className="flex shrink-0 items-center gap-2">
+            <div className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-lg text-xs font-bold shadow-xs">
               日
             </div>
             <div className="hidden flex-col sm:flex">
@@ -117,7 +132,7 @@ export function SiteHeader({
                 {APP_NAME}
               </span>
               <span className="text-muted-foreground text-[9px] leading-none">
-                日本メモ
+                日本語 · Hán Việt
               </span>
             </div>
           </Link>
@@ -128,10 +143,10 @@ export function SiteHeader({
           />
 
           {/* Breadcrumb Navigation */}
-          <Breadcrumb className="hidden md:block">
+          <Breadcrumb className="hidden min-w-0 md:block">
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink render={<Link href="/dashboard" />}>
+                <BreadcrumbLink render={<Link href="/" />}>
                   Trang chủ
                 </BreadcrumbLink>
               </BreadcrumbItem>
@@ -147,7 +162,9 @@ export function SiteHeader({
               )}
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{pageInfo.title}</BreadcrumbPage>
+                <BreadcrumbPage className="truncate">
+                  {pageInfo.title}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -187,14 +204,14 @@ export function SiteHeader({
                   onClick={onOpenCreateFolder}
                   className="cursor-pointer gap-2"
                 >
-                  <FolderPlus className="size-4 text-blue-500" />
+                  <FolderPlus className="text-info size-4" />
                   <span>Thư mục mới</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={onOpenCreateTag}
                   className="cursor-pointer gap-2"
                 >
-                  <Tag className="size-4 text-purple-500" />
+                  <Tag className="text-warning size-4" />
                   <span>Nhãn phân loại mới</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -212,7 +229,7 @@ export function SiteHeader({
               className="text-muted-foreground hover:text-foreground hidden cursor-pointer sm:inline-flex"
             >
               <Keyboard className="size-4" />
-              <span className="sr-only">Phím tắt</span>
+              <span className="sr-only">Bảng phím tắt</span>
             </Button>
           )}
         </div>

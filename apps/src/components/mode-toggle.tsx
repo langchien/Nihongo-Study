@@ -21,7 +21,7 @@ function useMounted() {
 }
 
 /**
- * Nút chuyển đổi nhanh chế độ hiển thị Sáng (Light) / Tối (Dark)
+ * Nút chuyển đổi nhanh chế độ hiển thị Sáng (Light) / Tối (Dark), hỗ trợ phím tắt D
  */
 export function ModeToggle() {
   const { theme, setTheme, resolvedTheme } = useTheme()
@@ -46,8 +46,8 @@ export function ModeToggle() {
       variant="outline"
       size="icon"
       onClick={() => setTheme(currentTheme === "dark" ? "light" : "dark")}
-      title={`Chuyển chế độ giao diện (Hiện tại: ${currentTheme})`}
-      aria-label="Chuyển chế độ giao diện"
+      title={`Chuyển chế độ giao diện sáng/tối (phím D · Hiện tại: ${currentTheme})`}
+      aria-label="Chuyển chế độ giao diện sáng/tối"
     >
       <Sun className="h-4 w-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
       <Moon className="absolute h-4 w-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />

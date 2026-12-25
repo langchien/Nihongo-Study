@@ -1,44 +1,33 @@
 import { describe, it, expect } from "vitest"
-import { LoginBodySchema, RegisterBodySchema } from "@/schemas/auth"
 import { CreateCardSchema, UpdateCardSchema } from "@/schemas/card"
 import { CreateSetSchema, UpdateSetSchema } from "@/schemas/set"
 import { CreateFolderSchema, UpdateFolderSchema } from "@/schemas/folder"
 import { CreateTagSchema } from "@/schemas/tag"
-import { ReviewCardSchema } from "@/schemas/srs"
+import { RecordSrsReviewSchema, ReviewCardSchema } from "@/schemas/srs"
 import { UpdateGoalSchema } from "@/schemas/goals"
+import { UpdateAppSettingsSchema } from "@/schemas/settings"
 
 describe("Kiểm thử Schemas & DTO Validation (Zod Schemas)", () => {
-  describe("1. Auth Schemas", () => {
-    it("Xác thực LoginBodySchema thành công với email & mật khẩu hợp lệ", () => {
-      const valid = { email: "user@example.com", password: "password123" }
-      const parsed = LoginBodySchema.safeParse(valid)
-      expect(parsed.success).toBe(true)
-    })
-
-    it("Báo lỗi khi Login email sai định dạng hoặc mật khẩu quá ngắn", () => {
-      const invalid = { email: "not-an-email", password: "123" }
-      const parsed = LoginBodySchema.safeParse(invalid)
-      expect(parsed.success).toBe(false)
-    })
-
-    it("RegisterBodySchema kiểm tra tên, email, password và xác nhận password", () => {
+  describe("1. AppSettings Schemas", () => {
+    it("Xác thực UpdateAppSettingsSchema với cấu hình giao diện & TTS hợp lệ", () => {
       const valid = {
-        name: "Nguyễn Văn A",
-        email: "nguyenvana@gmail.com",
-        password: "securePassword123",
-        confirmPassword: "securePassword123",
+        theme: "dark",
+        fontSize: "lg",
+        japaneseFont: "noto",
+        ttsRate: 1.1,
+        autoPlayAudio: true,
       }
-      const parsed = RegisterBodySchema.safeParse(valid)
-      expect(parsed.success).toBe(true)
+      expect(UpdateAppSettingsSchema.safeParse(valid).success).toBe(true)
+    })
 
-      const mismatch = { ...valid, confirmPassword: "differentPassword" }
-      const parsedMismatch = RegisterBodySchema.safeParse(mismatch)
-      expect(parsedMismatch.success).toBe(false)
+    it("Báo lỗi khi giá trị theme hoặc fontSize ngoài tập cho phép", () => {
+      const invalid = { theme: "sepia", fontSize: "xxl" }
+      expect(UpdateAppSettingsSchema.safeParse(invalid).success).toBe(false)
     })
   })
 
   describe("2. Card Schemas", () => {
-    it("Xác thực CreateCardSchema với các trường từ vựng và Kanji", () => {
+    it("Xác thực CreateCardSchema với các trường từ vựng", () => {
       const card = {
         studySetId: "set_cuid_12345",
         term: "勉強",
@@ -111,13 +100,23 @@ describe("Kiểm thử Schemas & DTO Validation (Zod Schemas)", () => {
       expect(CreateTagSchema.safeParse(validTag).success).toBe(true)
     })
 
-    it("ReviewCardSchema xác thực đánh giá SRS", () => {
-      const validReview = {
-        cardId: "card_cuid_123",
-        rating: "good",
-        timeTaken: 8,
-      }
-      expect(ReviewCardSchema.safeParse(validReview).success).toBe(true)
+    it("RecordSrsReviewSchema & ReviewCardSchema xác thực đánh giá SRS", () => {
+      expect(
+        RecordSrsReviewSchema.safeParse({
+          itemType: "KANJI",
+          itemId: "kanji_123",
+          grade: "GOOD",
+          timeSpentSeconds: 6,
+        }).success
+      ).toBe(true)
+
+      expect(
+        ReviewCardSchema.safeParse({
+          cardId: "card_cuid_123",
+          rating: "good",
+          timeTaken: 8,
+        }).success
+      ).toBe(true)
     })
 
     it("UpdateGoalSchema xác thực mục tiêu số thẻ và thời gian học", () => {

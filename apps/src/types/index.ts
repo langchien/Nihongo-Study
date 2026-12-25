@@ -1,9 +1,9 @@
 /**
- * Các hằng số và kiểu dữ liệu cốt lõi cho NihoMemo
+ * Các hằng số và kiểu dữ liệu cốt lõi cho Nihongo Study
  */
 
-export const APP_NAME = "NihoMemo" as const
-export const APP_TITLE = "NihoMemo (日本メモ)" as const
+export const APP_NAME = "Nihongo Study" as const
+export const APP_TITLE = "Nihongo Study — Học Tiếng Nhật & Kanji Hán Việt" as const
 
 /**
  * Cấp độ năng lực Nhật ngữ JLPT
@@ -33,7 +33,7 @@ export const CARD_STATUSES = ["New", "Learning", "Review", "Mastered"] as const
 export type CardStatus = (typeof CARD_STATUSES)[number]
 
 /**
- * 6 chế độ học tập chính của ứng dụng
+ * 9 chế độ học tập hợp nhất (6 chế độ Từ vựng + 3 chế độ Kanji Hán Việt)
  */
 export const STUDY_MODES = [
   "Flashcard",
@@ -42,26 +42,11 @@ export const STUDY_MODES = [
   "Match",
   "Write",
   "Listen",
+  "KanjiFlashcard",
+  "KanjiQuiz",
+  "GeminiQuiz",
 ] as const
 export type StudyMode = (typeof STUDY_MODES)[number]
-
-/**
- * Thông tin người dùng cơ bản
- */
-export interface UserBase {
-  id: string
-  email: string
-  name: string
-  avatar?: string | null
-  settings?: {
-    theme?: "light" | "dark" | "system"
-    srsMode?: "auto" | "simple" | "advanced"
-    dailyGoal?: number
-    keyboardShortcuts?: boolean
-  }
-  createdAt: Date | string
-  updatedAt: Date | string
-}
 
 /**
  * Phản hồi trạng thái máy chủ

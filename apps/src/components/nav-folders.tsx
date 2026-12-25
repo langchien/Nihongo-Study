@@ -46,6 +46,7 @@ interface NavFoldersProps {
     id: string
     name: string
     description?: string | null
+    parentId?: string | null
   }) => void
 }
 
@@ -60,6 +61,7 @@ interface FolderTreeItemProps {
     id: string
     name: string
     description?: string | null
+    parentId?: string | null
   }) => void
   onSelectFolderToDelete: (folder: FolderToDelete) => void
 }
@@ -139,6 +141,7 @@ function FolderTreeItem({
                     id: node.id,
                     name: node.name,
                     description: node.description,
+                    parentId: node.parentId,
                   })
                 }
                 className="cursor-pointer gap-2"

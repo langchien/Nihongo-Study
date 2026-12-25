@@ -1,25 +1,17 @@
 import { cache } from "react"
-import { prisma } from "@/lib/prisma"
+import { getAppSettings } from "@/lib/dal/settings"
 
 /**
- * Lấy mục tiêu học tập hàng ngày của người dùng (Cached per request)
+ * Lấy mục tiêu học tập hàng ngày & Streak từ singleton AppSettings (Cached per request).
  */
-export const getUserGoal = cache(async (userId: string) => {
-  let goal = await prisma.userGoal.findUnique({
-    where: { userId },
-  })
-
-  if (!goal) {
-    goal = await prisma.userGoal.create({
-      data: {
-        userId,
-        dailyCardTarget: 20,
-        dailyTimeTarget: 15,
-        currentStreak: 0,
-        longestStreak: 0,
-      },
-    })
+export const getDailyGoal = cache(async () => {
+  const settings = await getAppSettings()
+  return {
+    id: settings.id,
+    dailyCardTarget: settings.dailyCardTarget,
+    dailyTimeTarget: settings.dailyTimeTarget,
+    currentStreak: settings.currentStreak,
+    longestStreak: settings.longestStreak,
+    lastStudyDate: settings.lastStudyDate,
   }
-
-  return goal
 })

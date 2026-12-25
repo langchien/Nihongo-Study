@@ -1,103 +1,92 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
-import { getCurrentUser } from "@/lib/auth"
-import { ReviewCardSchema, type ReviewCardBody } from "@/schemas/srs"
-import { processSRSReview } from "@/lib/srs"
-import { getDueCards, getDueCount } from "@/lib/dal/srs"
-import type { ActionResponse } from "./sets"
-import type { SRSData } from "@/generated/prisma/client"
+import {
+  actionFailure,
+  actionSuccess,
+  zodFailure,
+  type ActionResult,
+} from "@/lib/action-result"
+import { prisma } from "@/lib/prisma"
+import { revalidateAfterSrsMutation } from "@/lib/revalidate"
+import {
+  recordSrsReview,
+  undoSrsReview,
+  type RecordSrsReviewInput,
+  type SrsReviewSnapshot,
+  type SrsState,
+} from "@/lib/srs"
+import {
+  RecordSrsReviewSchema,
+  SrsReviewSnapshotSchema,
+} from "@/schemas/srs"
+
+export type RecordSrsReviewActionResult = ActionResult<{
+  state: SrsState
+  snapshot: SrsReviewSnapshot
+}>
 
 /**
- * Server Action: Đánh giá thẻ trong quá trình ôn tập SRS (Again, Hard, Good, Easy)
+ * Server Action: Chấm điểm SRS thống nhất cho CARD, KANJI và COMPOUND.
+ * Cập nhật nguyên tử 4 bảng: SrsProgress, MistakeBank (khi AGAIN), DailyStats và AppSettings (Streak).
  */
-export async function reviewCardSRSAction(
-  input: ReviewCardBody
-): Promise<ActionResponse<SRSData>> {
+export async function recordSrsReviewAction(
+  rawInput: RecordSrsReviewInput
+): Promise<RecordSrsReviewActionResult> {
+  const parsed = RecordSrsReviewSchema.safeParse(rawInput)
+  if (!parsed.success) {
+    return zodFailure(parsed.error)
+  }
+
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return { success: false, error: "Vui lòng đăng nhập để đánh giá SRS." }
-    }
+    const { state, snapshot, studySetId } = await recordSrsReview(
+      parsed.data,
+      prisma,
+      new Date()
+    )
 
-    const validation = ReviewCardSchema.safeParse(input)
-    if (!validation.success) {
-      return {
-        success: false,
-        error:
-          validation.error.issues[0]?.message ||
-          "Dữ liệu đánh giá SRS không hợp lệ.",
-      }
-    }
-
-    const { cardId, rating, timeTaken, isCorrect } = validation.data
-
-    const updatedSRS = await processSRSReview({
-      userId: user.id,
-      cardId,
-      rating,
-      timeTaken,
-      isCorrect,
+    revalidateAfterSrsMutation({
+      itemType: parsed.data.itemType,
+      recordedMistake: parsed.data.grade === "AGAIN",
+      studySetId,
     })
 
-    revalidatePath("/calendar")
-    revalidatePath("/dashboard")
-    revalidatePath("/stats")
-
-    return { success: true, data: updatedSRS }
+    return actionSuccess({ state, snapshot })
   } catch (error) {
-    console.error("❌ Lỗi reviewCardSRSAction:", error)
-    return { success: false, error: "Đã xảy ra lỗi máy chủ khi cập nhật SRS." }
+    if (error instanceof Error && error.message === "NOT_FOUND") {
+      return actionFailure("Không tìm thấy mục học tập cần chấm điểm.")
+    }
+    console.error("[srs] Lỗi recordSrsReviewAction:", error)
+    return actionFailure(
+      "Không thể lưu kết quả chấm điểm SRS. Vui lòng thử lại."
+    )
   }
 }
 
 /**
- * Server Action: Lấy danh sách các thẻ cần ôn tập
+ * Server Action: Hoàn tác 1 lượt chấm điểm SRS và khôi phục chính xác cả 4 bảng.
  */
-export async function getDueCardsAction(
-  studySetId?: string | null,
-  limit?: number
-) {
-  try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để lấy danh sách thẻ.",
-      }
-    }
-
-    const data = await getDueCards(user.id, { studySetId, limit })
-    return { success: true, data }
-  } catch (error) {
-    console.error("❌ Lỗi getDueCardsAction:", error)
-    return {
-      success: false,
-      error: "Đã xảy ra lỗi khi lấy danh sách thẻ cần ôn.",
-    }
+export async function undoSrsReviewAction(
+  rawSnapshot: SrsReviewSnapshot
+): Promise<ActionResult<void>> {
+  const parsed = SrsReviewSnapshotSchema.safeParse(rawSnapshot)
+  if (!parsed.success) {
+    return zodFailure(parsed.error)
   }
-}
 
-/**
- * Server Action: Lấy số lượng thẻ cần ôn tập
- */
-export async function getDueCountAction(studySetId?: string | null) {
   try {
-    const user = await getCurrentUser()
-    if (!user) {
-      return {
-        success: false,
-        error: "Vui lòng đăng nhập để xem số lượng thẻ.",
-      }
-    }
+    await undoSrsReview(parsed.data, prisma)
 
-    const data = await getDueCount(user.id, studySetId)
-    return { success: true, data }
+    revalidateAfterSrsMutation({
+      itemType: parsed.data.itemType,
+      recordedMistake: parsed.data.recordedMistake,
+      studySetId: parsed.data.studySetId,
+    })
+
+    return actionSuccess(undefined)
   } catch (error) {
-    console.error("❌ Lỗi getDueCountAction:", error)
-    return {
-      success: false,
-      error: "Đã xảy ra lỗi khi đếm số lượng thẻ cần ôn.",
-    }
+    console.error("[srs] Lỗi undoSrsReviewAction:", error)
+    return actionFailure(
+      "Không thể hoàn tác lần chấm điểm vừa rồi. Vui lòng thử lại."
+    )
   }
 }

@@ -81,27 +81,27 @@
 
 ### Phase 1: Nền Tảng Lõi (Shell, Design Tokens, AppSettings & SM-2 Engine)
 
-- [ ] **P1-01** — **Hợp nhất `globals.css` & `app/layout.tsx` (Design Tokens, Fonts, Print A4, Dynamic Font Settings)**
+- [x] **P1-01** — **Hợp nhất `globals.css` & `app/layout.tsx` (Design Tokens, Fonts, Print A4, Dynamic Font Settings)**
   - **Chi tiết:** Gộp semantic tokens `--success`, `--warning`, `--info`, `.bg-dot-grid`, `.print-sheet-scope` và `@media print` A4 từ `learn-kanji` vào `globals.css` (giữ sẵn 3D flip utilities). Thêm CSS rules đọc `data-font-size="sm|md|lg"` & `data-jp-font="noto|gothic|maru"` trên `<html>` (sửa nợ kỹ thuật của NihoMemo). Nạp `Inter` + `Noto_Sans` (`vietnamese`) + `Noto_Sans_JP` trong `layout.tsx`, đọc `AppSettings` từ server để render không bị nháy giao diện.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (3–4 file) | **Model khuyến nghị:** `Flash / Neon Medium`
   - **Hoàn thành khi:** Chuyển Light/Dark/Font Size/JP Font có hiệu lực thật; trang in ép nền trắng mực đen.
 
-- [ ] **P1-02** — **Xây dựng `AppShell`, `AppSidebar` (4 nhóm) & `SiteHeader` hợp nhất**
+- [x] **P1-02** — **Xây dựng `AppShell`, `AppSidebar` (4 nhóm) & `SiteHeader` hợp nhất**
   - **Chi tiết:** Bỏ `NavUser` và mọi check Auth trong layout. Tự động bypass toàn bộ Shell + FAB khi `pathname.startsWith("/kanji/print")`. Tổ chức Sidebar 4 nhóm (Tổng quan, Kanji Hán Việt, Từ vựng & Cây thư mục `NavFolders`, Dữ liệu & Hệ thống) có badge đếm thẻ đến hạn SRS và lỗi sai `ACTIVE`. Tích hợp phím tắt toàn cục: `D` (đổi Theme), `⌘K` (Command Palette), `Ctrl+B` (Sidebar), `?` (Cheatsheet hợp nhất), `Alt+J` (Tra từ điển).
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (10–15 file layout/navigation/modals) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** Điều hướng mượt trên desktop/mobile, phím tắt hoạt động không xung đột với ô input.
 
-- [ ] **P1-03** — **Chuẩn hóa `src/lib/action-result.ts`, `src/lib/revalidate.ts` & `src/lib/dal/settings.ts`**
+- [x] **P1-03** — **Chuẩn hóa `src/lib/action-result.ts`, `src/lib/revalidate.ts` & `src/lib/dal/settings.ts`**
   - **Chi tiết:** Mang chuẩn `ActionResult<T>` + `zodFailure()` từ `learn-kanji` sang dùng thống nhất cho toàn dự án mới. Tạo nhóm hàm `revalidateAfter*` bao phủ cả route Từ vựng lẫn Kanji. Viết DAL đọc/ghi singleton `AppSettings` (`getAppSettings`, `updateAppSettingsAction`, `updateDailyGoalAction` thống nhất biên `1–500` thẻ và `1–720` phút).
   - **Độ khó:** `L1 - Thấp` | **Tài nguyên:** Nhẹ (4 file) | **Model khuyến nghị:** `Flash`
   - **Hoàn thành khi:** Có thể đọc/cập nhật cài đặt và mục tiêu ngày từ Server Component/Action.
 
-- [ ] **P1-04** — **Xây dựng Động cơ SM-2 Duy Nhất + Đồng bộ `MistakeBank`, `DailyStats` & Streak**
+- [x] **P1-04** — **Xây dựng Động cơ SM-2 Duy Nhất + Đồng bộ `MistakeBank`, `DailyStats` & Streak**
   - **Chi tiết:** Port nguyên `computeNext`, `previewIntervals`, `formatInterval` từ `learn-kanji/lib/flashcard/srs.ts` sang `src/lib/srs/sm2.ts` và bổ sung `deriveCardStatus()`. Xây dựng `src/lib/srs/service.ts` với `recordSrsReviewTx()` cập nhật nguyên tử 4 bảng (`SrsProgress`, `MistakeBank` khi `AGAIN`, `DailyStats` tách `vocabStudied`/`kanjiStudied`, `AppSettings` cập nhật Streak chuẩn múi giờ `Asia/Ho_Chi_Minh`) và `undoSrsReviewAction()` hoàn tác chính xác. Bổ sung hàm tính `effectiveCurrentStreak` (tự về `0` khi hiển thị nếu quá >1 ngày chưa học).
   - **Độ khó:** `L4 - Rất cao` | **Tài nguyên:** Rất lớn (lõi nghiệp vụ ảnh hưởng toàn app + viết unit test phủ 100%) | **Model khuyến nghị:** `Neon High / Pro (High)`
   - **Hoàn thành khi:** Toàn bộ unit test cho SM-2, status derivation, Streak rollover, Undo và transaction pass 100%.
 
-- [ ] **P1-05** — **Chuyển `GET /api/health` & cấu trúc Error/Loading Boundaries chuẩn**
+- [x] **P1-05** — **Chuyển `GET /api/health` & cấu trúc Error/Loading Boundaries chuẩn**
   - **Chi tiết:** Kiểm tra lại `GET /api/health`, port `RouteLoadingSkeleton` và `RouteErrorView` từ `learn-kanji` để áp dụng đồng đều cho mọi route chính.
   - **Độ khó:** `L1 - Thấp` | **Tài nguyên:** Nhẹ (3–4 file) | **Model khuyến nghị:** `Flash Lite / Flash`
   - **Hoàn thành khi:** `/api/health` trả JSON chuẩn; các route có loading/error boundary sạch sẽ.
