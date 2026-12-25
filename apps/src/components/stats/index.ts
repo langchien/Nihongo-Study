@@ -1,3 +1,4 @@
+export * from "./stats-formatters"
 export * from "./stats-export-menu"
 export * from "./stats-kpi-card"
 export * from "./stats-overview-tab"

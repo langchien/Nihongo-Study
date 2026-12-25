@@ -2,32 +2,39 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { BookOpen, Plus } from "lucide-react"
+import { BookOpenIcon, PlusIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
   Empty,
-  EmptyMedia,
-  EmptyDescription,
   EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
 } from "@/components/ui/empty"
-import { Button } from "@/components/ui/button"
 
 export function RecentSetsEmpty() {
   return (
-    <Empty className="border-border rounded-2xl border border-dashed py-10">
-      <EmptyMedia>
-        <BookOpen className="text-muted-foreground size-8 opacity-40" />
-      </EmptyMedia>
-      <EmptyDescription className="text-muted-foreground text-xs">
-        Bạn chưa có bộ thẻ nào. Hãy tạo bộ thẻ đầu tiên để bắt đầu học!
-      </EmptyDescription>
-      <EmptyContent className="mt-1">
+    <Empty className="border-border bg-card/40 rounded-2xl border border-dashed py-10">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <BookOpenIcon />
+        </EmptyMedia>
+        <EmptyTitle>Chưa có bộ thẻ Từ vựng nào</EmptyTitle>
+        <EmptyDescription>
+          Tạo bộ thẻ đầu tiên trong Thư viện hoặc nhập nhanh từ CSV / JSON để
+          bắt đầu ôn tập.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
         <Button
           render={<Link href="/library" />}
+          nativeButton={false}
           size="sm"
           className="rounded-xl text-xs"
         >
-          <Plus data-icon="inline-start" className="size-3.5" />
-          <span>Tạo bộ thẻ ngay</span>
+          <PlusIcon data-icon="inline-start" />
+          <span>Vào Thư viện Từ vựng</span>
         </Button>
       </EmptyContent>
     </Empty>

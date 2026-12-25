@@ -1,18 +1,28 @@
 "use client"
 
 import * as React from "react"
-import { History } from "lucide-react"
-import { Empty, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { HistoryIcon } from "lucide-react"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 export function RecentSessionsEmpty() {
   return (
     <Empty className="border-border bg-card/40 rounded-2xl border border-dashed py-8">
-      <EmptyMedia>
-        <History className="text-muted-foreground size-6 opacity-40" />
-      </EmptyMedia>
-      <EmptyTitle className="text-muted-foreground text-xs font-normal">
-        Chưa có phiên học nào được ghi lại.
-      </EmptyTitle>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <HistoryIcon />
+        </EmptyMedia>
+        <EmptyTitle>Chưa có phiên học nào</EmptyTitle>
+        <EmptyDescription>
+          Mỗi phiên Flashcard, Luyện tập hay Trắc nghiệm Từ vựng &amp; Kanji sẽ
+          được ghi nhận tự động tại đây.
+        </EmptyDescription>
+      </EmptyHeader>
     </Empty>
   )
 }

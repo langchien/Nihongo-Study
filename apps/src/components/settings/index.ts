@@ -1,6 +1,4 @@
-export * from "./settings-profile-tab"
-export * from "./settings-profile-info-card"
-export * from "./settings-password-card"
+export * from "./settings-client"
 export * from "./settings-appearance-tab"
 export * from "./settings-theme-selector"
 export * from "./settings-font-preferences"

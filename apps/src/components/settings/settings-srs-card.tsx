@@ -1,128 +1,110 @@
 "use client"
 
 import * as React from "react"
+import { Brain, Repeat2 } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import {
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Field,
-  FieldLabel,
   FieldDescription,
   FieldGroup,
+  FieldLabel,
 } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { SrsModeOption } from "@/hooks/settings/use-learning-preferences"
+import { Switch } from "@/components/ui/switch"
+import {
+  DAILY_CARD_TARGET_MAX,
+  DAILY_CARD_TARGET_MIN,
+  DAILY_TIME_TARGET_MAX,
+  DAILY_TIME_TARGET_MIN,
+} from "@/schemas/settings"
 
 export interface SettingsSrsCardProps {
-  srsMode: SrsModeOption
-  setSrsMode: (mode: SrsModeOption) => void
-  dailyGoalCards: number
-  setDailyGoalCards: (cards: number) => void
+  dailyCardTarget: number
+  setDailyCardTarget: (cards: number) => void
   dailyTimeTarget: number
-  setDailyTimeTarget: (time: number) => void
+  setDailyTimeTarget: (minutes: number) => void
+  requeueHardEnabled: boolean
+  setRequeueHardEnabled: (enabled: boolean) => void
 }
 
-const SRS_MODE_OPTIONS = [
-  {
-    value: "auto",
-    label:
-      "Tự động thích ứng (Adaptive SM-2 theo tốc độ trả lời - Khuyên dùng)",
-  },
-  {
-    value: "simple",
-    label: "Đơn giản kiểu Quizlet (4 mức: Repeat / Hard / Okay / Easy)",
-  },
-  {
-    value: "advanced",
-    label: "Nâng cao SM-2 chuẩn (Thuật toán SuperMemo-2 6 cấp độ 0-5)",
-  },
-]
+function clampInteger(raw: string, min: number, max: number, fallback: number) {
+  const parsed = Number.parseInt(raw, 10)
+  if (Number.isNaN(parsed)) return fallback
+  return Math.min(max, Math.max(min, parsed))
+}
 
 export function SettingsSrsCard({
-  srsMode,
-  setSrsMode,
-  dailyGoalCards,
-  setDailyGoalCards,
+  dailyCardTarget,
+  setDailyCardTarget,
   dailyTimeTarget,
   setDailyTimeTarget,
+  requeueHardEnabled,
+  setRequeueHardEnabled,
 }: SettingsSrsCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">
-          Phương pháp Spaced Repetition (SRS)
-        </CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Brain className="text-primary size-5" />
+            <span>Mục tiêu ngày &amp; Ôn tập SM-2</span>
+          </CardTitle>
+          <Badge variant="secondary">SM-2 hợp nhất · 4 mức chấm</Badge>
+        </div>
         <CardDescription>
-          Cấu hình thuật toán tính toán chu kỳ lặp lại thẻ để tối ưu khả năng
-          ghi nhớ dài hạn.
+          Thiết lập chỉ tiêu luyện tập hằng ngày và hành vi lặp lại thẻ Khó cho
+          cả Flashcard Từ vựng lẫn Flashcard Kanji.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <FieldGroup className="gap-5">
-          <Field>
-            <FieldLabel htmlFor="srsMode" className="text-xs font-semibold">
-              Chế độ SRS mặc định
-            </FieldLabel>
-            <Select
-              items={SRS_MODE_OPTIONS}
-              value={srsMode}
-              onValueChange={(val) => val && setSrsMode(val as SrsModeOption)}
-            >
-              <SelectTrigger id="srsMode" className="w-full">
-                <SelectValue placeholder="Chọn chế độ SRS" />
-              </SelectTrigger>
-              <SelectContent>
-                {SRS_MODE_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription>
-              {srsMode === "auto" &&
-                "Hệ thống tự động đo thời gian phản hồi: trả lời đúng dưới 5s coi là Dễ, trên 15s coi là Khó."}
-              {srsMode === "simple" &&
-                "Bạn tự chọn mức độ nhớ thẻ: Lặp lại (0 ngày), Khó (1 ngày), Bình thường (3 ngày), Dễ (7 ngày)."}
-              {srsMode === "advanced" &&
-                "Thuật toán SM-2 đầy đủ tính hệ số Ease Factor và chu kỳ Interval toán học nghiêm ngặt."}
-            </FieldDescription>
-          </Field>
-
-          <Separator />
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel
-                htmlFor="dailyGoalCards"
+                htmlFor="dailyCardTarget"
                 className="text-xs font-semibold"
               >
-                Mục tiêu thẻ cần học mỗi ngày
+                Mục tiêu thẻ mỗi ngày ({DAILY_CARD_TARGET_MIN}–
+                {DAILY_CARD_TARGET_MAX} thẻ)
               </FieldLabel>
               <Input
-                id="dailyGoalCards"
+                id="dailyCardTarget"
                 type="number"
-                min="5"
-                max="500"
-                value={dailyGoalCards}
-                onChange={(e) =>
-                  setDailyGoalCards(Number(e.target.value) || 20)
+                min={DAILY_CARD_TARGET_MIN}
+                max={DAILY_CARD_TARGET_MAX}
+                value={dailyCardTarget}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === "") {
+                    setDailyCardTarget(DAILY_CARD_TARGET_MIN)
+                    return
+                  }
+                  const parsed = Number.parseInt(val, 10)
+                  if (!Number.isNaN(parsed)) {
+                    setDailyCardTarget(parsed)
+                  }
+                }}
+                onBlur={(e) =>
+                  setDailyCardTarget(
+                    clampInteger(
+                      e.target.value,
+                      DAILY_CARD_TARGET_MIN,
+                      DAILY_CARD_TARGET_MAX,
+                      20
+                    )
+                  )
                 }
               />
               <FieldDescription className="text-[11px]">
-                Số lượng thẻ học hoặc ôn tập để duy trì chuỗi Streak.
+                Tổng số lượt ôn Từ vựng + Kanji mỗi ngày hiển thị trên Dashboard.
               </FieldDescription>
             </Field>
 
@@ -131,22 +113,65 @@ export function SettingsSrsCard({
                 htmlFor="dailyTimeTarget"
                 className="text-xs font-semibold"
               >
-                Mục tiêu thời gian học (phút/ngày)
+                Mục tiêu thời gian mỗi ngày ({DAILY_TIME_TARGET_MIN}–
+                {DAILY_TIME_TARGET_MAX} phút)
               </FieldLabel>
               <Input
                 id="dailyTimeTarget"
                 type="number"
-                min="5"
-                max="180"
+                min={DAILY_TIME_TARGET_MIN}
+                max={DAILY_TIME_TARGET_MAX}
                 value={dailyTimeTarget}
-                onChange={(e) =>
-                  setDailyTimeTarget(Number(e.target.value) || 15)
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === "") {
+                    setDailyTimeTarget(DAILY_TIME_TARGET_MIN)
+                    return
+                  }
+                  const parsed = Number.parseInt(val, 10)
+                  if (!Number.isNaN(parsed)) {
+                    setDailyTimeTarget(parsed)
+                  }
+                }}
+                onBlur={(e) =>
+                  setDailyTimeTarget(
+                    clampInteger(
+                      e.target.value,
+                      DAILY_TIME_TARGET_MIN,
+                      DAILY_TIME_TARGET_MAX,
+                      15
+                    )
+                  )
                 }
               />
               <FieldDescription className="text-[11px]">
-                Thời gian luyện tập hàng ngày hiển thị trên Dashboard.
+                Thời lượng tập trung mục tiêu để duy trì thói quen học đều đặn.
               </FieldDescription>
             </Field>
+          </div>
+
+          <Separator />
+
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <Repeat2 className="text-primary size-4 shrink-0" />
+                <span className="text-foreground text-sm font-semibold">
+                  Lặp lại thẻ Khó ở cuối phiên (Re-queue Hard)
+                </span>
+              </div>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                Khi bật, các thẻ bạn chấm mức <strong>Khó (2)</strong> sẽ tự
+                động được đưa về cuối hàng đợi để ôn lại thêm một lần trong cùng
+                phiên (áp dụng cho cả Flashcard Từ vựng và Flashcard Kanji). Thẻ{" "}
+                <strong>Quên (1)</strong> luôn được lặp lại để đảm bảo ghi nhớ.
+              </p>
+            </div>
+            <Switch
+              checked={requeueHardEnabled}
+              onCheckedChange={setRequeueHardEnabled}
+              aria-label="Lặp lại thẻ Khó ở cuối phiên"
+            />
           </div>
         </FieldGroup>
       </CardContent>

@@ -3,23 +3,27 @@
 import * as React from "react"
 import {
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { FontSizeOption } from "@/hooks/settings/use-learning-preferences"
-import { SettingsThemeSelector } from "./settings-theme-selector"
+import type {
+  FontSizeSetting,
+  JapaneseFontSetting,
+  ThemeMode,
+} from "@/schemas/settings"
 import { SettingsFontPreferences } from "./settings-font-preferences"
+import { SettingsThemeSelector } from "./settings-theme-selector"
 
 export interface SettingsAppearanceTabProps {
-  theme: string | undefined
-  setTheme: (theme: string) => void
-  fontSize: FontSizeOption
-  setFontSize: (fontSize: FontSizeOption) => void
-  japaneseFont: string
-  setJapaneseFont: (font: string) => void
+  theme: ThemeMode
+  setTheme: (theme: ThemeMode) => void
+  fontSize: FontSizeSetting
+  setFontSize: (fontSize: FontSizeSetting) => void
+  japaneseFont: JapaneseFontSetting
+  setJapaneseFont: (font: JapaneseFontSetting) => void
 }
 
 export function SettingsAppearanceTab({
@@ -33,10 +37,10 @@ export function SettingsAppearanceTab({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Chủ đề & Màu sắc</CardTitle>
+        <CardTitle className="text-lg">Giao diện &amp; Kiểu chữ</CardTitle>
         <CardDescription>
-          Tùy chỉnh phong cách giao diện sáng, tối hoặc tự động theo hệ điều
-          hành.
+          Tùy chỉnh chủ đề sáng/tối, cỡ chữ toàn cục và font hiển thị tiếng Nhật.
+          Mọi thay đổi có hiệu lực xem trước tức thì.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">

@@ -165,3 +165,28 @@ export async function updateDailyGoalInDb(
 ): Promise<AppSettings> {
   return updateAppSettingsInDb(input, db)
 }
+
+/**
+ * Khôi phục các tùy chọn hiển thị, học tập, TTS và phím tắt về giá trị mặc định.
+ * Giữ nguyên chuỗi Streak (`currentStreak`, `longestStreak`, `lastStudyDate`) và dữ liệu học.
+ */
+export async function resetAppSettingsInDb(
+  db: AppSettingsDb = prisma
+): Promise<AppSettings> {
+  return updateAppSettingsInDb(
+    {
+      theme: DEFAULT_APP_SETTINGS.theme,
+      fontSize: DEFAULT_APP_SETTINGS.fontSize,
+      japaneseFont: DEFAULT_APP_SETTINGS.japaneseFont,
+      dailyCardTarget: DEFAULT_APP_SETTINGS.dailyCardTarget,
+      dailyTimeTarget: DEFAULT_APP_SETTINGS.dailyTimeTarget,
+      autoPlayAudio: DEFAULT_APP_SETTINGS.autoPlayAudio,
+      ttsRate: DEFAULT_APP_SETTINGS.ttsRate,
+      ttsVoice: DEFAULT_APP_SETTINGS.ttsVoice,
+      keyboardShortcuts: DEFAULT_APP_SETTINGS.keyboardShortcuts,
+      requeueHardEnabled: DEFAULT_APP_SETTINGS.requeueHardEnabled,
+      customShortcuts: DEFAULT_APP_SETTINGS.customShortcuts,
+    },
+    db
+  )
+}

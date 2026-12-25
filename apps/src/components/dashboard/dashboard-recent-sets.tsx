@@ -2,51 +2,60 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { BookOpen, ArrowRight } from "lucide-react"
-import { useRecentSets } from "@/hooks/dashboard"
-import type { RecentSetItem } from "@/types/dashboard"
+import { ArrowRightIcon, BookOpenIcon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import type { DashboardRecentSet } from "@/lib/dal/dashboard"
 import { RecentSetCard } from "./recent-set-card"
 import { RecentSetsEmpty } from "./recent-sets-empty"
 
 export interface DashboardRecentSetsProps {
-  recentSets: RecentSetItem[]
+  recentSets: DashboardRecentSet[]
+  totalSets: number
 }
 
 export function DashboardRecentSets({
-  recentSets: initialSets,
+  recentSets,
+  totalSets,
 }: DashboardRecentSetsProps) {
-  const { sets, hasSets } = useRecentSets({ recentSets: initialSets })
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-foreground flex items-center gap-2 text-base font-bold">
-            <BookOpen className="size-4 text-emerald-500" />
-            <span>Bộ thẻ học tập của bạn</span>
-          </h2>
+    <section aria-label="Bộ thẻ Từ vựng gần đây" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <BookOpenIcon className="text-primary size-4" />
+            <h2 className="text-foreground text-base font-bold">
+              Bộ thẻ Từ vựng gần đây
+            </h2>
+            <Badge variant="secondary" className="tabular-nums">
+              {totalSets} bộ thẻ
+            </Badge>
+          </div>
           <p className="text-muted-foreground text-xs">
-            Truy cập nhanh các bộ thẻ bạn đã tạo
+            6 bộ thẻ cập nhật mới nhất — vào nhanh chi tiết thẻ hoặc bắt đầu học
           </p>
         </div>
-        <Link
-          href="/library"
-          className="text-primary flex items-center gap-1 text-xs font-semibold hover:underline"
+
+        <Button
+          render={<Link href="/library" />}
+          nativeButton={false}
+          variant="ghost"
+          size="sm"
         >
           <span>Vào Thư viện</span>
-          <ArrowRight className="size-3.5" />
-        </Link>
+          <ArrowRightIcon data-icon="inline-end" />
+        </Button>
       </div>
 
-      {hasSets ? (
+      {recentSets.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sets.map((set) => (
+          {recentSets.map((set) => (
             <RecentSetCard key={set.id} set={set} />
           ))}
         </div>
       ) : (
         <RecentSetsEmpty />
       )}
-    </div>
+    </section>
   )
 }

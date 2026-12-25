@@ -1,9 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { CheckCircle2 } from "lucide-react"
-import { DialogFooter } from "@/components/ui/dialog"
+import { CheckCircle2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { DialogFooter } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 
 export interface GoalDialogFooterProps {
@@ -18,8 +18,9 @@ export function GoalDialogFooter({
   isPending = false,
 }: GoalDialogFooterProps) {
   return (
-    <DialogFooter className="gap-2 sm:gap-0">
+    <DialogFooter className="gap-2 sm:gap-2">
       <Button
+        type="button"
         variant="outline"
         onClick={onCancel}
         className="rounded-xl text-xs"
@@ -28,6 +29,7 @@ export function GoalDialogFooter({
         Huỷ
       </Button>
       <Button
+        type="button"
         onClick={onSave}
         disabled={isPending}
         className="rounded-xl text-xs"
@@ -35,7 +37,7 @@ export function GoalDialogFooter({
         {isPending ? (
           <Spinner data-icon="inline-start" />
         ) : (
-          <CheckCircle2 data-icon="inline-start" className="size-4" />
+          <CheckCircle2Icon data-icon="inline-start" />
         )}
         <span>{isPending ? "Đang lưu..." : "Lưu mục tiêu"}</span>
       </Button>

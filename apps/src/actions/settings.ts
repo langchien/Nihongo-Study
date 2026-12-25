@@ -9,6 +9,7 @@ import {
 import {
   getAppSettingsFromDb,
   normalizeAppSettings,
+  resetAppSettingsInDb,
   updateAppSettingsInDb,
   updateDailyGoalInDb,
   type NormalizedAppSettings,
@@ -75,5 +76,24 @@ export async function updateDailyGoalAction(
   } catch (error) {
     console.error("[settings] Lỗi updateDailyGoalAction:", error)
     return actionFailure("Không thể cập nhật mục tiêu ngày. Vui lòng thử lại.")
+  }
+}
+
+/**
+ * Server Action: Khôi phục cấu hình `AppSettings` về giá trị mặc định
+ * (giữ nguyên chuỗi Streak và toàn bộ dữ liệu học tập).
+ */
+export async function resetAppSettingsAction(): Promise<
+  ActionResult<NormalizedAppSettings>
+> {
+  try {
+    const updated = await resetAppSettingsInDb()
+    revalidateAfterSettingsMutation()
+    return actionSuccess(normalizeAppSettings(updated))
+  } catch (error) {
+    console.error("[settings] Lỗi resetAppSettingsAction:", error)
+    return actionFailure(
+      "Không thể khôi phục cài đặt mặc định. Vui lòng thử lại."
+    )
   }
 }

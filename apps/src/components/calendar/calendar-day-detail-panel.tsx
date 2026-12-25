@@ -1,58 +1,76 @@
 "use client"
 
 import * as React from "react"
-import { useCalendarDayDetail } from "@/hooks/calendar"
+import type {
+  CalendarDayDetailData,
+  CalendarTodaySummary,
+} from "@/lib/dal/calendar"
 import { CalendarDayHeader } from "./calendar-day-header"
 import { CalendarDayStats } from "./calendar-day-stats"
 import { CalendarCardList } from "./calendar-card-list"
 import { CalendarDayAction } from "./calendar-day-action"
-import type { MonthDueData, TodayDueData } from "@/types/calendar"
 
 interface CalendarDayDetailPanelProps {
   selectedDateStr: string
-  isSelectedToday: boolean
-  todayData: TodayDueData
-  selectedDayDueInfo?: NonNullable<MonthDueData>["days"][number]
+  dayDetail: CalendarDayDetailData
+  todaySummary: CalendarTodaySummary
+  isLoading: boolean
+  onGoToday: () => void
 }
 
 export function CalendarDayDetailPanel({
   selectedDateStr,
-  isSelectedToday,
-  todayData,
-  selectedDayDueInfo,
+  dayDetail,
+  todaySummary,
+  isLoading,
+  onGoToday,
 }: CalendarDayDetailPanelProps) {
-  const { totalDue, overdueCount, cards, canStartStudy } = useCalendarDayDetail(
-    {
-      selectedDateStr,
-      isSelectedToday,
-      todayData,
-      selectedDayDueInfo,
-    }
-  )
-
   return (
-    <div className="border-border bg-card flex flex-col justify-between rounded-3xl border p-6 shadow-2xs">
+    <div className="border-border bg-card flex flex-col justify-between rounded-3xl border p-5 shadow-2xs sm:p-6">
       <div className="flex flex-col gap-4">
-        {/* Header ngày */}
         <CalendarDayHeader
           selectedDateStr={selectedDateStr}
-          isSelectedToday={isSelectedToday}
+          isToday={dayDetail.isToday}
+          isPast={dayDetail.isPast}
         />
 
-        {/* Thông số thống kê */}
-        <CalendarDayStats totalDue={totalDue} overdueCount={overdueCount} />
+        <CalendarDayStats
+          totalCount={dayDetail.totalCount}
+          overdueCount={dayDetail.overdueCount}
+          vocabCount={dayDetail.vocabCount}
+          kanjiCount={dayDetail.kanjiCount}
+          isToday={dayDetail.isToday}
+        />
 
-        {/* Danh sách thẻ chi tiết */}
-        <div className="mt-2 flex flex-col gap-2">
-          <span className="text-foreground text-xs font-bold">
-            Danh sách thẻ cần ôn:
-          </span>
-          <CalendarCardList cards={cards} />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-foreground text-xs font-bold">
+              Danh sách thẻ đến hạn ({dayDetail.items.length})
+            </span>
+            {dayDetail.isToday && (
+              <span className="text-muted-foreground text-[10px]">
+                Ưu tiên quá hạn & khó trước
+              </span>
+            )}
+          </div>
+
+          <CalendarCardList
+            items={dayDetail.items}
+            isLoading={isLoading}
+            isPast={dayDetail.isPast}
+            isToday={dayDetail.isToday}
+          />
         </div>
       </div>
 
-      {/* Action button */}
-      <CalendarDayAction canStartStudy={canStartStudy} />
+      <CalendarDayAction
+        isToday={dayDetail.isToday}
+        selectedDateStr={selectedDateStr}
+        vocabDueTodayCount={todaySummary.vocabDueCount}
+        kanjiDueTodayCount={todaySummary.kanjiDueCount}
+        selectedDayItems={dayDetail.items}
+        onGoToday={onGoToday}
+      />
     </div>
   )
 }

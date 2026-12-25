@@ -1,47 +1,55 @@
-import { getCurrentUser } from "@/lib/auth"
-import { redirect } from "next/navigation"
+import type { Metadata } from "next"
 import {
-  getHeatmapData,
-  getWeeklySummary,
   getDailyStats,
-  getSrsDistribution,
-  getTopSets,
+  getHeatmapData,
+  getModePerformance,
+  getOverviewKpiSummary,
+  getSrsDistributionAllDomains,
   getStudySessionsHistory,
+  getTopKanjiLessons,
+  getTopVocabSets,
 } from "@/lib/dal/stats"
 import { StatsClient } from "./stats-client"
-import type { SessionsHistoryResponse } from "@/schemas/stats"
+
+export const dynamic = "force-dynamic"
+
+export const metadata: Metadata = {
+  title: "Thống kê chuyên sâu",
+  description:
+    "Biểu đồ nhiệt 365 ngày, phân tích tiến độ Từ vựng & Kanji, phân bố SRS và lịch sử phiên học.",
+}
 
 export default async function StatisticsPage() {
-  const user = await getCurrentUser()
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  // Nạp toàn bộ dữ liệu thống kê ban đầu trực tiếp từ Data Access Layer
   const [
+    overview,
     heatmapData,
-    weeklySummary,
     dailyStats,
-    srsDistribution,
-    topSets,
+    srsByDomain,
+    modePerformance,
+    topVocabSets,
+    topKanjiLessons,
     sessionsData,
   ] = await Promise.all([
-    getHeatmapData(user.id),
-    getWeeklySummary(user.id),
-    getDailyStats(user.id),
-    getSrsDistribution(user.id),
-    getTopSets(user.id),
-    getStudySessionsHistory(user.id, { page: 1, limit: 10 }),
+    getOverviewKpiSummary(),
+    getHeatmapData("recent"),
+    getDailyStats("30d"),
+    getSrsDistributionAllDomains(),
+    getModePerformance(),
+    getTopVocabSets(5),
+    getTopKanjiLessons(5),
+    getStudySessionsHistory({ page: 1, limit: 10, domain: "ALL", mode: "all" }),
   ])
 
   return (
     <StatsClient
+      initialOverview={overview}
       initialHeatmapData={heatmapData}
-      initialWeeklySummary={weeklySummary}
       initialDailyStats={dailyStats}
-      initialSrsDistribution={srsDistribution}
-      initialTopSets={topSets}
-      initialSessionsData={sessionsData as unknown as SessionsHistoryResponse}
+      initialSrsByDomain={srsByDomain}
+      initialModePerformance={modePerformance}
+      initialTopVocabSets={topVocabSets}
+      initialTopKanjiLessons={topKanjiLessons}
+      initialSessionsData={sessionsData}
     />
   )
 }

@@ -3,7 +3,7 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { MONTH_NAMES } from "@/types/calendar"
+import { CALENDAR_MONTH_NAMES } from "./calendar-utils"
 
 interface CalendarMonthNavProps {
   currentYear: number
@@ -23,16 +23,17 @@ export function CalendarMonthNav({
   onGoToday,
 }: CalendarMonthNavProps) {
   return (
-    <div className="border-border/50 flex items-center justify-between border-b pb-2">
+    <div className="border-border/50 flex items-center justify-between border-b pb-3">
       <div className="flex items-center gap-3">
         <h2 className="text-foreground text-lg font-black tracking-tight">
-          {MONTH_NAMES[currentMonth - 1]}, {currentYear}
+          {CALENDAR_MONTH_NAMES[currentMonth - 1]}, {currentYear}
         </h2>
 
         <Button
           variant="outline"
           size="sm"
           onClick={onGoToday}
+          disabled={isPending}
           className="h-7 rounded-xl px-2.5 text-[11px]"
         >
           Hôm nay

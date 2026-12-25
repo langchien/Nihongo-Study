@@ -1,23 +1,24 @@
 "use client"
 
 import * as React from "react"
-import {
-  DAY_LABELS,
-  type CalendarCell,
-  type MonthDueData,
-} from "@/types/calendar"
+import { cn } from "@/lib/utils"
+import type {
+  CalendarDomainFilter,
+  CalendarMonthData,
+} from "@/lib/dal/calendar"
+import { CALENDAR_DAY_SHORT, type CalendarGridCell } from "./calendar-utils"
 import { CalendarMonthNav } from "./calendar-month-nav"
 import { CalendarMonthCell } from "./calendar-month-cell"
 import { CalendarMonthLegend } from "./calendar-month-legend"
-import { cn } from "@/lib/utils"
 
 interface CalendarMonthGridProps {
   currentYear: number
   currentMonth: number
+  domain: CalendarDomainFilter
   isPending: boolean
-  calendarCells: CalendarCell[]
+  calendarCells: CalendarGridCell[]
   selectedDateStr: string
-  monthData: MonthDueData
+  monthData: CalendarMonthData
   onSelectDate: (date: string) => void
   onPrevMonth: () => void
   onNextMonth: () => void
@@ -27,6 +28,7 @@ interface CalendarMonthGridProps {
 export function CalendarMonthGrid({
   currentYear,
   currentMonth,
+  domain,
   isPending,
   calendarCells,
   selectedDateStr,
@@ -37,8 +39,7 @@ export function CalendarMonthGrid({
   onGoToday,
 }: CalendarMonthGridProps) {
   return (
-    <div className="border-border bg-card flex flex-col gap-4 rounded-3xl border p-6 shadow-2xs lg:col-span-2">
-      {/* Thanh chuyển tháng */}
+    <div className="border-border bg-card flex flex-col gap-4 rounded-3xl border p-5 shadow-2xs sm:p-6 lg:col-span-2">
       <CalendarMonthNav
         currentYear={currentYear}
         currentMonth={currentMonth}
@@ -48,15 +49,13 @@ export function CalendarMonthGrid({
         onGoToday={onGoToday}
       />
 
-      {/* Grid Lịch */}
       <div
         className={cn(
           "grid grid-cols-7 gap-1.5 text-center transition-opacity",
-          isPending && "pointer-events-none opacity-50"
+          isPending && "pointer-events-none opacity-55"
         )}
       >
-        {/* Hàng Header thứ */}
-        {DAY_LABELS.map((day) => (
+        {CALENDAR_DAY_SHORT.map((day) => (
           <div
             key={day}
             className="text-muted-foreground py-1 text-xs font-bold uppercase"
@@ -65,19 +64,23 @@ export function CalendarMonthGrid({
           </div>
         ))}
 
-        {/* Các ô ngày */}
         {calendarCells.map((cell, idx) => (
           <CalendarMonthCell
             key={`${cell.dateStr}-${idx}`}
             cell={cell}
             isSelected={cell.dateStr === selectedDateStr}
+            domain={domain}
             onSelect={onSelectDate}
           />
         ))}
       </div>
 
-      {/* Chú giải trạng thái */}
-      <CalendarMonthLegend totalDueInMonth={monthData?.totalDueInMonth ?? 0} />
+      <CalendarMonthLegend
+        totalDueInMonth={monthData.totalDueInMonth}
+        totalVocabInMonth={monthData.totalVocabInMonth}
+        totalKanjiInMonth={monthData.totalKanjiInMonth}
+        domain={domain}
+      />
     </div>
   )
 }

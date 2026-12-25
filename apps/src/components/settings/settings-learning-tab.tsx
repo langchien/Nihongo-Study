@@ -1,18 +1,17 @@
 "use client"
 
 import * as React from "react"
-import { SrsModeOption } from "@/hooks/settings/use-learning-preferences"
-import { VoiceOption } from "@/hooks/useTTS"
+import type { VoiceOption } from "@/hooks/useTTS"
 import { SettingsSrsCard } from "./settings-srs-card"
 import { SettingsTtsCard } from "./settings-tts-card"
 
 export interface SettingsLearningTabProps {
-  srsMode: SrsModeOption
-  setSrsMode: (mode: SrsModeOption) => void
-  dailyGoalCards: number
-  setDailyGoalCards: (cards: number) => void
+  dailyCardTarget: number
+  setDailyCardTarget: (cards: number) => void
   dailyTimeTarget: number
-  setDailyTimeTarget: (time: number) => void
+  setDailyTimeTarget: (minutes: number) => void
+  requeueHardEnabled: boolean
+  setRequeueHardEnabled: (enabled: boolean) => void
   autoPlayAudio: boolean
   setAutoPlayAudio: (autoPlay: boolean) => void
   ttsRate: number
@@ -22,15 +21,16 @@ export interface SettingsLearningTabProps {
   voices: VoiceOption[]
   isPlaying: boolean
   handleTestTTS: () => void
+  handleStopTTS: () => void
 }
 
 export function SettingsLearningTab({
-  srsMode,
-  setSrsMode,
-  dailyGoalCards,
-  setDailyGoalCards,
+  dailyCardTarget,
+  setDailyCardTarget,
   dailyTimeTarget,
   setDailyTimeTarget,
+  requeueHardEnabled,
+  setRequeueHardEnabled,
   autoPlayAudio,
   setAutoPlayAudio,
   ttsRate,
@@ -40,16 +40,17 @@ export function SettingsLearningTab({
   voices,
   isPlaying,
   handleTestTTS,
+  handleStopTTS,
 }: SettingsLearningTabProps) {
   return (
     <div className="flex flex-col gap-6">
       <SettingsSrsCard
-        srsMode={srsMode}
-        setSrsMode={setSrsMode}
-        dailyGoalCards={dailyGoalCards}
-        setDailyGoalCards={setDailyGoalCards}
+        dailyCardTarget={dailyCardTarget}
+        setDailyCardTarget={setDailyCardTarget}
         dailyTimeTarget={dailyTimeTarget}
         setDailyTimeTarget={setDailyTimeTarget}
+        requeueHardEnabled={requeueHardEnabled}
+        setRequeueHardEnabled={setRequeueHardEnabled}
       />
 
       <SettingsTtsCard
@@ -62,6 +63,7 @@ export function SettingsLearningTab({
         voices={voices}
         isPlaying={isPlaying}
         onTestTTS={handleTestTTS}
+        onStopTTS={handleStopTTS}
       />
     </div>
   )

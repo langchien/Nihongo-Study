@@ -1,44 +1,44 @@
 "use client"
 
 import * as React from "react"
-import { Search, X } from "lucide-react"
-import { Kbd } from "@/components/ui/kbd"
+import { X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { CommandInput } from "@/components/ui/command"
 
 interface CommandHeaderProps {
-  inputRef: React.RefObject<HTMLInputElement | null>
   query: string
   onQueryChange: (val: string) => void
   onClearQuery?: () => void
 }
 
 export function CommandHeader({
-  inputRef,
   query,
   onQueryChange,
   onClearQuery,
 }: CommandHeaderProps) {
   return (
-    <div className="border-border flex items-center gap-3 border-b px-4 py-3">
-      <Search className="text-muted-foreground size-5 shrink-0" />
-      <input
-        ref={inputRef}
-        type="text"
+    <div className="relative">
+      <CommandInput
+        autoFocus
         value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-        placeholder="Tìm bộ thẻ, từ vựng (Kanji, Romaji, Hiragana), thư mục, nhãn..."
-        className="text-foreground placeholder:text-muted-foreground w-full bg-transparent text-sm outline-hidden"
+        onValueChange={onQueryChange}
+        placeholder="Tìm Kanji (Hán Việt không dấu), từ ghép, bài học, bộ thẻ, từ vựng..."
+        className={query ? "pr-8" : undefined}
       />
       {query && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-xs"
+          tabIndex={-1}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={onClearQuery ?? (() => onQueryChange(""))}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md transition-colors"
-          aria-label="Xoá tìm kiếm"
+          aria-label="Xóa từ khóa tìm kiếm"
+          className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer"
         >
-          <X className="size-4" />
-        </button>
+          <X className="size-3.5" />
+        </Button>
       )}
-      <Kbd className="h-5 px-1.5 text-[10px] font-semibold">ESC</Kbd>
     </div>
   )
 }

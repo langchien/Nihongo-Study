@@ -1,64 +1,99 @@
 "use client"
 
 import * as React from "react"
-import { Folder } from "lucide-react"
-import type { SearchResults } from "@/types/command-palette"
-
-interface CommandFolderItemProps {
-  folder: SearchResults["folders"][number]
-  onSelect: (url: string) => void
-}
-
-function CommandFolderItem({ folder, onSelect }: CommandFolderItemProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(`/library?folderId=${folder.id}`)}
-      className="group hover:bg-muted flex w-full items-center justify-between rounded-xl p-2 text-left transition-colors"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="text-foreground text-xs font-semibold transition-colors group-hover:text-blue-500">
-          📁 {folder.name}
-        </div>
-        {folder.description && (
-          <p className="text-muted-foreground truncate text-[11px]">
-            {folder.description}
-          </p>
-        )}
-      </div>
-      <span className="text-muted-foreground ml-2 shrink-0 text-[11px]">
-        {folder._count?.studySets ?? 0} bộ thẻ
-      </span>
-    </button>
-  )
-}
+import { Folder, FolderTree } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import {
+  CommandGroup,
+  CommandItem,
+  CommandShortcut,
+} from "@/components/ui/command"
+import type {
+  SearchFolderItem,
+  SearchLessonFolderItem,
+} from "@/lib/dal/search"
 
 interface CommandFoldersGroupProps {
-  folders: SearchResults["folders"]
+  folders: SearchFolderItem[]
+  lessonFolders?: SearchLessonFolderItem[]
   onSelect: (url: string) => void
 }
 
 export function CommandFoldersGroup({
   folders,
+  lessonFolders = [],
   onSelect,
 }: CommandFoldersGroupProps) {
-  if (folders.length === 0) return null
+  const totalCount = folders.length + lessonFolders.length
+  if (totalCount === 0) return null
 
   return (
-    <div>
-      <div className="text-muted-foreground flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold tracking-wider uppercase">
-        <Folder className="size-3.5 text-blue-500" />
-        <span>Thư mục ({folders.length})</span>
-      </div>
-      <div className="mt-1 flex flex-col gap-1">
-        {folders.map((folder) => (
-          <CommandFolderItem
-            key={folder.id}
-            folder={folder}
-            onSelect={onSelect}
-          />
-        ))}
-      </div>
-    </div>
+    <CommandGroup heading={`Thư mục (${totalCount})`}>
+      {folders.map((folder) => (
+        <CommandItem
+          key={folder.id}
+          value={`folder:${folder.id}`}
+          onSelect={() => onSelect(folder.href)}
+          className="cursor-pointer gap-3 py-2"
+        >
+          <span className="bg-info/10 text-info flex size-8 shrink-0 items-center justify-center rounded-lg">
+            <Folder className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center gap-1.5">
+              <span className="text-foreground truncate text-xs font-semibold">
+                {folder.name}
+              </span>
+              <Badge
+                variant="outline"
+                className="h-4 shrink-0 px-1.5 py-0 text-[10px] font-normal"
+              >
+                Từ vựng
+              </Badge>
+            </div>
+            {folder.description && (
+              <span className="text-muted-foreground truncate text-[11px]">
+                {folder.description}
+              </span>
+            )}
+          </div>
+          <CommandShortcut className="shrink-0 tracking-normal">
+            {folder._count.studySets} bộ thẻ
+          </CommandShortcut>
+        </CommandItem>
+      ))}
+
+      {lessonFolders.map((lessonFolder) => (
+        <CommandItem
+          key={lessonFolder.id}
+          value={`lesson-folder:${lessonFolder.id}`}
+          onSelect={() => onSelect(lessonFolder.href)}
+          className="cursor-pointer gap-3 py-2"
+        >
+          <span className="bg-success/10 text-success flex size-8 shrink-0 items-center justify-center rounded-lg">
+            <FolderTree className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center gap-1.5">
+              <span className="text-foreground truncate text-xs font-semibold">
+                {lessonFolder.name}
+              </span>
+              <Badge
+                variant="outline"
+                className="h-4 shrink-0 px-1.5 py-0 text-[10px] font-normal"
+              >
+                Kanji
+              </Badge>
+            </div>
+            <span className="text-muted-foreground truncate text-[11px]">
+              Thư mục bài học Kanji
+            </span>
+          </div>
+          <CommandShortcut className="shrink-0 tracking-normal">
+            {lessonFolder.lessonCount} bài
+          </CommandShortcut>
+        </CommandItem>
+      ))}
+    </CommandGroup>
   )
 }

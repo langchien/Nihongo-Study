@@ -1,9 +1,8 @@
-import { getMistakeCards } from "@/lib/dal/study"
-import { MistakesClient, type MistakeCard } from "./mistakes-client"
+import { redirect } from "next/navigation"
 
-export default async function ReviewMistakesPage() {
-  // Nạp danh sách lỗi sai ban đầu trực tiếp từ MistakeBank (itemType = CARD, status = ACTIVE)
-  const items = await getMistakeCards()
-
-  return <MistakesClient initialItems={items as unknown as MistakeCard[]} />
+/**
+ * Chuyển hướng liên kết cũ `/study/mistakes` sang Sổ tay lỗi sai hợp nhất `/mistakes?tab=vocab`.
+ */
+export default function LegacyStudyMistakesRedirectPage() {
+  redirect("/mistakes?tab=vocab")
 }

@@ -180,37 +180,37 @@
 
 ### Phase 4: Hợp Nhất Các Phân Hệ Dùng Chung
 
-- [ ] **P4-01** — **Xây dựng Trang chủ `/` — Dashboard Tổng Hợp (và redirect `/dashboard` → `/`)**
+- [x] **P4-01** — **Xây dựng Trang chủ `/` — Dashboard Tổng Hợp (và redirect `/dashboard` → `/`)**
   - **Chi tiết:** Viết `src/lib/dal/dashboard.ts` chạy `Promise.all` tổng hợp chỉ số của cả 2 mảng. Xây dựng `/` gồm: Welcome Banner + Streak thực tế + Hộp thoại Mục tiêu ngày, 4 KPI hợp nhất (Hôm nay tách Từ vựng/Kanji, Cần ôn SRS hôm nay, Tiến độ kho Kanji, Sổ lỗi sai `ACTIVE`), 2 biểu đồ Recharts (7 ngày tách 2 mảng + Hiệu suất 9 `StudyMode`), Cây tiến độ bài học Kanji (thu gọn được) + 6 Bộ thẻ Từ vựng gần đây + 5 Phiên học gần nhất + Top 5 mục hay sai.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (15–20 file DAL + UI Dashboard + Recharts) | **Model khuyến nghị:** `Neon High`
   - **Hoàn thành khi:** Mở `/` tải nhanh, biểu đồ và số liệu khớp tuyệt đối với DB ở cả 2 mảng.
 
-- [ ] **P4-02** — **Hợp nhất Sổ tay lỗi sai (`/mistakes`) bằng TanStack Table v9 cho cả 3 loại mục**
+- [x] **P4-02** — **Hợp nhất Sổ tay lỗi sai (`/mistakes`) bằng TanStack Table v9 cho cả 3 loại mục**
   - **Chi tiết:** Xây dựng `/mistakes` với 2 tab rõ ràng: **Tab 1 — Kanji & Từ ghép** (kế thừa nguyên bảng TanStack Table v9, lọc Chữ đơn/Từ ghép, đánh dấu nắm chắc, luyện Quiz drill tại chỗ) và **Tab 2 — Từ vựng (`CARD`)** (lọc theo Bộ thẻ/JLPT, nút loa TTS, đánh dấu nắm chắc `MASTERED`, nút ôn nhanh mở đúng tập thẻ đã chọn theo Flashcard/Learn/Write).
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (12–15 file) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** Đánh dấu nắm chắc & luyện khắc phục hoạt động cho cả Kanji, Từ ghép và Thẻ từ vựng.
 
-- [ ] **P4-03** — **Hợp nhất Lịch ôn tập SRS (`/calendar`) cho cả Từ vựng & Kanji**
+- [x] **P4-03** — **Hợp nhất Lịch ôn tập SRS (`/calendar`) cho cả Từ vựng & Kanji**
   - **Chi tiết:** Viết lại `src/lib/dal/calendar.ts` đọc từ `SrsProgress` chung, hỗ trợ bộ lọc **`Tất cả | Từ vựng | Kanji & Từ ghép`**. Sửa giới hạn cũ: hiển thị chi tiết danh sách thẻ đến hạn cho **mọi ngày được chọn trên lịch** (không chỉ riêng hôm nay). Gắn 2 nút hành động thực tế: **"Ôn X thẻ Từ vựng đến hạn"** và **"Ôn Y thẻ Kanji đến hạn"**.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (6–8 file) | **Model khuyến nghị:** `Neon Medium`
   - **Hoàn thành khi:** Lịch tháng, thanh dự báo 7 ngày và bảng chi tiết hiển thị chính xác thẻ quá hạn & sắp đến hạn của cả 2 mảng.
 
-- [ ] **P4-04** — **Hợp nhất Thống kê chuyên sâu (`/stats` & `GET /api/stats/export`) + Sửa 2 bug cũ**
+- [x] **P4-04** — **Hợp nhất Thống kê chuyên sâu (`/stats` & `GET /api/stats/export`) + Sửa 2 bug cũ**
   - **Chi tiết:** Cập nhật 3 tab của `/stats`: (1) Tổng quan 365 ngày + **sửa bug Tooltip Heatmap chia `timeSpent` cho 60 hai lần**; (2) Phân tích chi tiết + **sửa bug bộ lọc `Tất cả` (`all`) bị fallback 30 ngày** + biểu đồ tách Từ vựng/Kanji + PieChart `SrsProgress` lọc theo mảng + Top 5 Bộ thẻ & Top 5 Bài học Kanji; (3) Lịch sử phiên học lọc theo `domain` & `mode`. Cập nhật JSON xuất tại `/api/stats/export`.
   - **Độ khó:** `L3 - Cao` | **Tài nguyên:** Lớn (10–14 file DAL + Recharts + Export) | **Model khuyến nghị:** `Neon Medium–High`
   - **Hoàn thành khi:** Heatmap, bộ lọc `all`, biểu đồ tách mảng và file export JSON chính xác 100%.
 
-- [ ] **P4-05** — **Mở rộng Tìm kiếm toàn cục Command Palette (`⌘K`) xuyên suốt 2 mảng + Điều hướng bàn phím**
+- [x] **P4-05** — **Mở rộng Tìm kiếm toàn cục Command Palette (`⌘K`) xuyên suốt 2 mảng + Điều hướng bàn phím**
   - **Chi tiết:** Mở rộng `src/lib/dal/search.ts` truy vấn song song 6 nhóm (`Kanji` có tìm bỏ dấu Hán Việt/nghĩa, `Compound`, `Lesson`, `StudySet`, `Card`, `Folder & Tag`). Sửa thiếu sót cũ: dùng `cmdk` chuẩn để hỗ trợ điều hướng đầy đủ bằng mũi tên `↑`/`↓` và `Enter`.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (4–5 file) | **Model khuyến nghị:** `Neon Low–Medium`
   - **Hoàn thành khi:** Nhấn `⌘K` gõ từ tiếng Việt, Kanji hay Hiragana tìm ra ngay kết quả của cả 2 mảng và mở được bằng phím `Enter`.
 
-- [ ] **P4-06** — **Tinh gọn Trang Cài đặt cục bộ (`/settings` — 4 Tabs)**
+- [x] **P4-06** — **Tinh gọn Trang Cài đặt cục bộ (`/settings` — 4 Tabs)**
   - **Chi tiết:** Xóa Tab Hồ sơ / Đổi mật khẩu. Chuyển 4 tab còn lại (**Giao diện**, **Học tập & TTS**, **Phím tắt**, **Dữ liệu**) sang đọc/lưu qua `AppSettings`. Bảo đảm đổi `fontSize` & `japaneseFont` cập nhật tức thì trên `<html>`, đổi `requeueHardEnabled` có hiệu lực ở cả Flashcard Từ vựng và Kanji.
   - **Độ khó:** `L2 - Trung bình` | **Tài nguyên:** Vừa (6–8 file) | **Model khuyến nghị:** `Flash / Neon Low`
   - **Hoàn thành khi:** Toàn bộ thiết lập lưu bền vững vào `app_settings` và có tác dụng thật trên giao diện.
 
-- [ ] **P4-07** — **Xây dựng Trang Hướng dẫn sử dụng hợp nhất (`/guide`)**
+- [x] **P4-07** — **Xây dựng Trang Hướng dẫn sử dụng hợp nhất (`/guide`)**
   - **Chi tiết:** Port `features/guide/*` từ `learn-kanji`, bổ sung hướng dẫn mảng Từ vựng (6 chế độ học, CSV/Text/JSON import), giải thích SM-2 dùng chung, hướng dẫn migrate dữ liệu cũ và bảng phím tắt toàn ứng dụng.
   - **Độ khó:** `L1 - Thấp` | **Tài nguyên:** Nhẹ (4–5 file nội dung tĩnh) | **Model khuyến nghị:** `Flash Lite / Flash`
   - **Hoàn thành khi:** `/guide` render tĩnh không query DB, trình bày rõ ràng, đủ lệnh copy 1 chạm.

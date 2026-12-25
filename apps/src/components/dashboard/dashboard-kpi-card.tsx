@@ -9,8 +9,9 @@ export interface DashboardKpiCardProps {
   iconClassName?: string
   value: React.ReactNode
   subValue?: React.ReactNode
-  action?: React.ReactNode
+  badge?: React.ReactNode
   children?: React.ReactNode
+  footer?: React.ReactNode
   className?: string
 }
 
@@ -20,51 +21,59 @@ export function DashboardKpiCard({
   iconClassName,
   value,
   subValue,
-  action,
+  badge,
   children,
+  footer,
   className,
 }: DashboardKpiCardProps) {
   return (
     <div
       className={cn(
-        "border-border bg-card flex flex-col justify-between rounded-2xl border p-5 shadow-2xs",
+        "border-border bg-card flex flex-col justify-between gap-3 rounded-2xl border p-5 shadow-2xs transition-colors",
         className
       )}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-muted-foreground text-xs font-medium">
-          {title}
-        </span>
-        <div
-          className={cn(
-            "flex size-8 items-center justify-center rounded-xl",
-            iconClassName
-          )}
-        >
-          {icon}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted-foreground text-xs font-medium">
+            {title}
+          </span>
+          <div
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4",
+              iconClassName
+            )}
+          >
+            {icon}
+          </div>
         </div>
-      </div>
 
-      <div className="mt-3">
-        <div className="flex items-baseline justify-between">
-          <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex items-baseline gap-1.5">
             {typeof value === "string" || typeof value === "number" ? (
-              <span className="text-foreground text-2xl font-black">
+              <span className="text-foreground text-2xl font-bold tracking-tight tabular-nums">
                 {value}
               </span>
             ) : (
               value
             )}
-            {subValue && (
-              <span className="text-muted-foreground text-xs font-medium">
+            {subValue ? (
+              <span className="text-muted-foreground text-xs font-medium tabular-nums">
                 {subValue}
               </span>
-            )}
+            ) : null}
           </div>
-          {action}
+          {badge}
         </div>
+
         {children}
       </div>
+
+      {footer ? (
+        <div className="border-border/60 flex flex-wrap items-center gap-1.5 border-t pt-3">
+          {footer}
+        </div>
+      ) : null}
     </div>
   )
 }

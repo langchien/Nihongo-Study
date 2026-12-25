@@ -2,108 +2,290 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { BookOpen, CheckCircle2, Clock, Brain, RotateCcw } from "lucide-react"
+import {
+  AlertTriangleIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CalendarClockIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  FlameIcon,
+  LanguagesIcon,
+} from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
-import { useDashboardKpi } from "@/hooks/dashboard"
-import type { DashboardStats } from "@/types/dashboard"
+import type {
+  DashboardDailyGoal,
+  DashboardKanjiSummary,
+  DashboardMistakesSummary,
+  DashboardSrsDueSummary,
+  DashboardTodaySummary,
+} from "@/lib/dal/dashboard"
 import { DashboardKpiCard } from "./dashboard-kpi-card"
 
 export interface DashboardKpiGridProps {
-  stats: DashboardStats
+  today: DashboardTodaySummary
+  dailyGoal: DashboardDailyGoal
+  srsDue: DashboardSrsDueSummary
+  kanjiProgress: DashboardKanjiSummary
+  mistakes: DashboardMistakesSummary
+  onOpenGoalDialog: () => void
 }
 
-export function DashboardKpiGrid({ stats }: DashboardKpiGridProps) {
-  const {
-    cardsStudied,
-    cardTarget,
-    cardProgress,
-    accuracy,
-    cardsCorrect,
-    cardsIncorrect,
-    timeSpentMinutes,
-    timeTargetMinutes,
-    timeProgressMinutes,
-    dueCardsCount,
-    masteredCardsCount,
-  } = useDashboardKpi({ stats })
-
+export function DashboardKpiGrid({
+  today,
+  dailyGoal,
+  srsDue,
+  kanjiProgress,
+  mistakes,
+  onOpenGoalDialog,
+}: DashboardKpiGridProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {/* KPI 1: Thẻ đã học hôm nay */}
+    <section
+      aria-label="Chỉ số tổng quan học tập"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    >
+      {/* KPI 1: Hôm nay (tách vocabStudied / kanjiStudied + % mục tiêu ngày) */}
       <DashboardKpiCard
-        title="Đã học hôm nay"
-        icon={<BookOpen className="size-4" />}
-        iconClassName="bg-primary/10 text-primary"
-        value={cardsStudied}
-        subValue={`/ ${cardTarget} thẻ`}
+        title="Hôm nay"
+        icon={<FlameIcon />}
+        iconClassName="bg-primary/12 text-primary"
+        value={today.totalStudied}
+        subValue={`/ ${dailyGoal.dailyCardTarget} thẻ`}
+        badge={
+          dailyGoal.isCardTargetMet ? (
+            <Badge variant="success">
+              <CheckCircle2Icon data-icon="inline-start" />
+              <span>Đạt mục tiêu</span>
+            </Badge>
+          ) : (
+            <Badge variant="secondary" className="tabular-nums">
+              {dailyGoal.cardProgressPercent}% mục tiêu
+            </Badge>
+          )
+        }
+        footer={
+          <div className="flex w-full items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
+              <ClockIcon className="size-3.5" />
+              <span>
+                {today.timeSpentMinutes}/{dailyGoal.dailyTimeTarget} phút
+              </span>
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={onOpenGoalDialog}
+            >
+              Chỉnh mục tiêu
+            </Button>
+          </div>
+        }
       >
-        <div className="mt-2.5 flex flex-col gap-1">
-          <Progress value={cardProgress} className="h-1.5" />
-          <span className="text-muted-foreground text-right text-[11px] font-medium">
-            {cardProgress}% mục tiêu
-          </span>
+        <div className="flex flex-col gap-2">
+          <Progress
+            value={dailyGoal.cardProgressPercent}
+            className="gap-0"
+            aria-label="Tiến độ mục tiêu ngày"
+          />
+          <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-1 text-xs tabular-nums">
+            <span>
+              Từ vựng:{" "}
+              <strong className="text-foreground font-semibold">
+                {today.vocabStudied}
+              </strong>
+            </span>
+            <span>
+              Kanji:{" "}
+              <strong className="text-foreground font-semibold">
+                {today.kanjiStudied}
+              </strong>
+            </span>
+          </div>
         </div>
       </DashboardKpiCard>
 
-      {/* KPI 2: Tỷ lệ chính xác */}
+      {/* KPI 2: Cần ôn SRS hôm nay */}
       <DashboardKpiCard
-        title="Độ chính xác hôm nay"
-        icon={<CheckCircle2 className="size-4" />}
-        iconClassName="bg-emerald-500/10 text-emerald-500"
+        title="Cần ôn SRS hôm nay"
+        icon={<CalendarClockIcon />}
+        iconClassName="bg-warning-subtle text-warning-foreground"
         value={
-          <span className="text-2xl font-black text-emerald-500">
-            {accuracy}%
-          </span>
-        }
-      >
-        <p className="text-muted-foreground mt-2 text-[11px]">
-          {cardsCorrect} đúng • {cardsIncorrect} sai
-        </p>
-      </DashboardKpiCard>
-
-      {/* KPI 3: Thời gian học tập */}
-      <DashboardKpiCard
-        title="Thời gian học"
-        icon={<Clock className="size-4" />}
-        iconClassName="bg-blue-500/10 text-blue-500"
-        value={timeSpentMinutes}
-        subValue={`/ ${timeTargetMinutes} phút`}
-      >
-        <div className="mt-2.5 flex flex-col gap-1">
-          <Progress value={timeProgressMinutes} className="h-1.5" />
-          <span className="text-muted-foreground text-right text-[11px] font-medium">
-            {timeProgressMinutes}% mục tiêu
-          </span>
-        </div>
-      </DashboardKpiCard>
-
-      {/* KPI 4: Thẻ cần ôn SRS (Due cards) */}
-      <DashboardKpiCard
-        title="Cần ôn tập hôm nay"
-        icon={<Brain className="size-4" />}
-        iconClassName="bg-amber-500/10 text-amber-500"
-        value={
-          <span className="text-2xl font-black text-amber-500">
-            {dueCardsCount}
-          </span>
-        }
-        action={
-          <Button
-            render={<Link href="/calendar" />}
-            size="sm"
-            variant="outline"
-            className="h-7 rounded-lg px-2.5 text-[11px]"
+          <span
+            className={
+              srsDue.totalDue > 0
+                ? "text-warning-foreground text-2xl font-bold tracking-tight tabular-nums"
+                : "text-foreground text-2xl font-bold tracking-tight tabular-nums"
+            }
           >
-            <RotateCcw data-icon="inline-start" className="size-3" />
-            <span>Ôn ngay</span>
-          </Button>
+            {srsDue.totalDue}
+          </span>
+        }
+        subValue="mục đến hạn"
+        badge={
+          srsDue.totalDue === 0 ? (
+            <Badge variant="success">Hoàn tất</Badge>
+          ) : (
+            <Badge variant="warning">Cần ôn</Badge>
+          )
+        }
+        footer={
+          <>
+            <Button
+              render={<Link href="/calendar" />}
+              nativeButton={false}
+              variant="outline"
+              size="xs"
+            >
+              Lịch ôn
+            </Button>
+            <Button
+              render={<Link href="/kanji/flashcards" />}
+              nativeButton={false}
+              variant="secondary"
+              size="xs"
+            >
+              Ôn Kanji
+            </Button>
+            <Button
+              render={<Link href="/library" />}
+              nativeButton={false}
+              variant="ghost"
+              size="xs"
+            >
+              Thư viện
+            </Button>
+          </>
         }
       >
-        <p className="text-muted-foreground mt-2 text-[11px]">
-          {masteredCardsCount} thẻ đã thuần thục ✨
-        </p>
+        <div className="text-muted-foreground flex flex-col gap-1 text-xs tabular-nums">
+          <div className="flex items-center justify-between">
+            <span>Từ vựng (Thẻ)</span>
+            <strong className="text-foreground font-semibold">
+              {srsDue.vocabDue}
+            </strong>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Kanji &amp; Từ ghép</span>
+            <strong className="text-foreground font-semibold">
+              {srsDue.kanjiDue}
+            </strong>
+          </div>
+        </div>
       </DashboardKpiCard>
-    </div>
+
+      {/* KPI 3: Tiến độ kho Kanji */}
+      <DashboardKpiCard
+        title="Tiến độ kho Kanji"
+        icon={<LanguagesIcon />}
+        iconClassName="bg-info-subtle text-info-foreground"
+        value={kanjiProgress.learnedKanjis}
+        subValue={`/ ${kanjiProgress.totalKanjis} chữ`}
+        badge={
+          <Badge variant="secondary" className="tabular-nums">
+            {kanjiProgress.learnedPercent}%
+          </Badge>
+        }
+        footer={
+          <div className="flex w-full items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground tabular-nums">
+              {kanjiProgress.totalLessons} bài · {kanjiProgress.totalCompounds}{" "}
+              từ ghép
+            </span>
+            <Button
+              render={<Link href="/kanji" />}
+              nativeButton={false}
+              variant="ghost"
+              size="xs"
+            >
+              <span>Học chữ</span>
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <Progress
+            value={kanjiProgress.learnedPercent}
+            className="gap-0"
+            aria-label="Tiến độ học kho Kanji"
+          />
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {kanjiProgress.totalKanjis > 0
+              ? `Còn ${kanjiProgress.unlearnedKanjis} chữ chưa đánh dấu đã học`
+              : "Chưa có dữ liệu Kanji trong kho"}
+          </span>
+        </div>
+      </DashboardKpiCard>
+
+      {/* KPI 4: Sổ lỗi sai ACTIVE */}
+      <DashboardKpiCard
+        title="Sổ lỗi sai đang mở"
+        icon={
+          mistakes.activeTotal > 0 ? (
+            <AlertTriangleIcon />
+          ) : (
+            <BookOpenIcon />
+          )
+        }
+        iconClassName={
+          mistakes.activeTotal > 0
+            ? "bg-destructive/10 text-destructive"
+            : "bg-success-subtle text-success-foreground"
+        }
+        value={
+          <span
+            className={
+              mistakes.activeTotal > 0
+                ? "text-destructive text-2xl font-bold tracking-tight tabular-nums"
+                : "text-success-foreground text-2xl font-bold tracking-tight tabular-nums"
+            }
+          >
+            {mistakes.activeTotal}
+          </span>
+        }
+        subValue="mục ACTIVE"
+        badge={
+          mistakes.activeTotal > 0 ? (
+            <Badge variant="destructive">Cần khắc phục</Badge>
+          ) : (
+            <Badge variant="success">Sạch lỗi</Badge>
+          )
+        }
+        footer={
+          <div className="flex w-full items-center justify-between gap-2 text-xs">
+            <span className="text-muted-foreground tabular-nums">
+              Đã khắc phục: {mistakes.masteredTotal}
+            </span>
+            <Button
+              render={<Link href="/mistakes" />}
+              nativeButton={false}
+              variant={mistakes.activeTotal > 0 ? "secondary" : "ghost"}
+              size="xs"
+            >
+              <span>Sổ lỗi sai</span>
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </div>
+        }
+      >
+        <div className="text-muted-foreground flex flex-col gap-1 text-xs tabular-nums">
+          <div className="flex items-center justify-between">
+            <span>Từ vựng (Thẻ)</span>
+            <strong className="text-foreground font-semibold">
+              {mistakes.activeVocab}
+            </strong>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>Kanji &amp; Từ ghép</span>
+            <strong className="text-foreground font-semibold">
+              {mistakes.activeKanjiGroup}
+            </strong>
+          </div>
+        </div>
+      </DashboardKpiCard>
+    </section>
   )
 }

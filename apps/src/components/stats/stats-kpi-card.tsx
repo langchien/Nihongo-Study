@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpRight, ArrowDownRight } from "lucide-react"
+import { ArrowDownRight, ArrowUpRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 
 interface StatsKpiGrowthBadgeProps {
@@ -10,7 +10,7 @@ interface StatsKpiGrowthBadgeProps {
 }
 
 /**
- * Sub-component nhãn hiển thị mức độ tăng trưởng (tích cực / tiêu cực)
+ * Nhãn hiển thị mức độ tăng trưởng (tích cực / tiêu cực)
  */
 export function StatsKpiGrowthBadge({
   growthPercent,
@@ -46,28 +46,39 @@ export interface StatsKpiCardProps {
   label: string
   value: React.ReactNode
   unit?: string
+  icon?: React.ReactNode
   growthPercent?: number
   growthDiff?: number
-  previousSubtext?: string
+  previousSubtext?: React.ReactNode
   valueClassName?: string
+  className?: string
 }
 
 export function StatsKpiCard({
   label,
   value,
   unit,
+  icon,
   growthPercent,
   growthDiff,
   previousSubtext,
   valueClassName = "text-foreground",
+  className = "",
 }: StatsKpiCardProps) {
   const hasGrowth = growthPercent !== undefined || growthDiff !== undefined
 
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-muted-foreground text-xs font-medium">{label}</span>
-      <div className="flex items-baseline gap-2">
-        <span className={`text-2xl font-black ${valueClassName}`}>{value}</span>
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground text-xs font-medium">
+          {label}
+        </span>
+        {icon}
+      </div>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className={`text-2xl font-black tracking-tight ${valueClassName}`}>
+          {value}
+        </span>
         {unit && (
           <span className="text-muted-foreground text-xs font-medium">
             {unit}
@@ -81,9 +92,9 @@ export function StatsKpiCard({
         )}
       </div>
       {previousSubtext && (
-        <span className="text-muted-foreground text-[11px]">
+        <div className="text-muted-foreground text-[11px] leading-relaxed">
           {previousSubtext}
-        </span>
+        </div>
       )}
     </div>
   )

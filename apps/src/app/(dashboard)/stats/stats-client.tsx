@@ -2,45 +2,199 @@
 
 import * as React from "react"
 import { BarChart3 } from "lucide-react"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { useStatsFilter } from "@/hooks/stats"
+import { toast } from "sonner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
+  fetchStatsDailyAction,
+  fetchStatsHeatmapAction,
+  fetchStatsSessionsAction,
+} from "@/actions/stats"
+import type {
+  DailyStatsPoint,
+  HeatmapCell,
+  ModePerformanceItem,
+  OverviewKpiSummary,
+  SessionDomainFilter,
+  SrsDistributionByDomain,
+  StatsTimeRange,
+  StudySessionsHistoryResult,
+  TopKanjiLessonItem,
+  TopVocabSetItem,
+} from "@/lib/dal/stats"
+import {
+  KANJI_MODES,
+  StatsAnalyticsTab,
   StatsExportMenu,
   StatsOverviewTab,
-  StatsAnalyticsTab,
   StatsSessionsTab,
+  VOCAB_MODES,
 } from "@/components/stats"
-import type {
-  DailyStatsResponse,
-  HeatmapDataResponse,
-  WeeklySummaryResponse,
-  SessionsHistoryResponse,
-} from "@/schemas/stats"
 
-interface StatsClientProps {
-  initialHeatmapData: HeatmapDataResponse
-  initialWeeklySummary: WeeklySummaryResponse | null
-  initialDailyStats: DailyStatsResponse[]
-  initialSrsDistribution: { name: string; value: number; color: string }[]
-  initialTopSets: { name: string; count: number }[]
-  initialSessionsData: SessionsHistoryResponse | null
+export interface StatsClientProps {
+  initialOverview: OverviewKpiSummary
+  initialHeatmapData: HeatmapCell[]
+  initialDailyStats: DailyStatsPoint[]
+  initialSrsByDomain: SrsDistributionByDomain
+  initialModePerformance: ModePerformanceItem[]
+  initialTopVocabSets: TopVocabSetItem[]
+  initialTopKanjiLessons: TopKanjiLessonItem[]
+  initialSessionsData: StudySessionsHistoryResult
 }
 
 export function StatsClient({
+  initialOverview,
   initialHeatmapData,
-  initialWeeklySummary,
   initialDailyStats,
-  initialSrsDistribution,
-  initialTopSets,
+  initialSrsByDomain,
+  initialModePerformance,
+  initialTopVocabSets,
+  initialTopKanjiLessons,
   initialSessionsData,
 }: StatsClientProps) {
   const [activeTab, setActiveTab] = React.useState("overview")
 
-  const stats = useStatsFilter({
-    initialHeatmapData,
-    initialDailyStats,
-    initialSessionsData,
-  })
+  // Tab 1: Heatmap
+  const [heatmapData, setHeatmapData] =
+    React.useState<HeatmapCell[]>(initialHeatmapData)
+  const [heatmapYear, setHeatmapYear] = React.useState("recent")
+  const [isHeatmapPending, startHeatmapTransition] = React.useTransition()
+
+  // Tab 2: Analytics time range ("7d" | "30d" | "90d" | "all")
+  const [dailyStats, setDailyStats] =
+    React.useState<DailyStatsPoint[]>(initialDailyStats)
+  const [timeRange, setTimeRange] = React.useState<StatsTimeRange>("30d")
+  const [isDailyPending, startDailyTransition] = React.useTransition()
+
+  // Tab 3: Session history filters & pagination
+  const [sessionsData, setSessionsData] =
+    React.useState<StudySessionsHistoryResult>(initialSessionsData)
+  const [sessionPage, setSessionPage] = React.useState(1)
+  const [selectedDomain, setSelectedDomain] =
+    React.useState<SessionDomainFilter>("ALL")
+  const [selectedModeFilter, setSelectedModeFilter] = React.useState("all")
+  const [isSessionPending, startSessionTransition] = React.useTransition()
+
+  // Export JSON
+  const [isExporting, setIsExporting] = React.useState(false)
+
+  const handleYearChange = React.useCallback((year: string) => {
+    setHeatmapYear(year)
+    startHeatmapTransition(async () => {
+      const res = await fetchStatsHeatmapAction(year)
+      if (res.ok) {
+        setHeatmapData(res.data)
+      } else {
+        toast.error(res.error || "Không thể tải dữ liệu biểu đồ nhiệt.")
+      }
+    })
+  }, [])
+
+  const handleTimeRangeChange = React.useCallback((range: StatsTimeRange) => {
+    setTimeRange(range)
+    startDailyTransition(async () => {
+      const res = await fetchStatsDailyAction(range)
+      if (res.ok) {
+        setDailyStats(res.data)
+      } else {
+        toast.error(res.error || "Không thể tải dữ liệu theo khoảng thời gian.")
+      }
+    })
+  }, [])
+
+  const loadSessions = React.useCallback(
+    (page: number, domain: SessionDomainFilter, mode: string) => {
+      startSessionTransition(async () => {
+        const res = await fetchStatsSessionsAction({
+          page,
+          limit: 10,
+          domain,
+          mode,
+        })
+        if (res.ok) {
+          setSessionsData(res.data)
+        } else {
+          toast.error(res.error || "Không thể tải lịch sử phiên học.")
+        }
+      })
+    },
+    []
+  )
+
+  const handleDomainChange = React.useCallback(
+    (domain: SessionDomainFilter) => {
+      setSelectedDomain(domain)
+      // Nếu mode đang chọn không thuộc domain mới, reset mode về "all"
+      let nextMode = selectedModeFilter
+      if (
+        domain === "VOCAB" &&
+        selectedModeFilter !== "all" &&
+        !VOCAB_MODES.includes(selectedModeFilter as (typeof VOCAB_MODES)[number])
+      ) {
+        nextMode = "all"
+        setSelectedModeFilter("all")
+      } else if (
+        domain === "KANJI" &&
+        selectedModeFilter !== "all" &&
+        !KANJI_MODES.includes(selectedModeFilter as (typeof KANJI_MODES)[number])
+      ) {
+        nextMode = "all"
+        setSelectedModeFilter("all")
+      }
+
+      setSessionPage(1)
+      loadSessions(1, domain, nextMode)
+    },
+    [loadSessions, selectedModeFilter]
+  )
+
+  const handleModeChange = React.useCallback(
+    (mode: string) => {
+      setSelectedModeFilter(mode)
+      setSessionPage(1)
+      loadSessions(1, selectedDomain, mode)
+    },
+    [loadSessions, selectedDomain]
+  )
+
+  const handlePageChange = React.useCallback(
+    (newPage: number) => {
+      setSessionPage(newPage)
+      loadSessions(newPage, selectedDomain, selectedModeFilter)
+    },
+    [loadSessions, selectedDomain, selectedModeFilter]
+  )
+
+  const handleExportData = React.useCallback(async () => {
+    setIsExporting(true)
+    try {
+      const res = await fetch("/api/stats/export", { cache: "no-store" })
+      if (!res.ok) {
+        throw new Error("Không thể tải xuống báo cáo thống kê.")
+      }
+
+      const disposition = res.headers.get("Content-Disposition") ?? ""
+      const filenameMatch = /filename="([^"]+)"/.exec(disposition)
+      const fallbackDate = new Date().toISOString().split("T")[0]
+      const filename =
+        filenameMatch?.[1] ?? `nihongo-study-stats-${fallbackDate}.json`
+
+      const blob = await res.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(link)
+      toast.success("Đã tải xuống báo cáo thống kê JSON thành công!")
+    } catch (error) {
+      console.error("[stats] Lỗi xuất JSON:", error)
+      toast.error("Có lỗi xảy ra khi xuất báo cáo thống kê.")
+    } finally {
+      setIsExporting(false)
+    }
+  }, [])
 
   return (
     <div className="flex flex-col gap-8 pb-12">
@@ -52,21 +206,26 @@ export function StatsClient({
             <span>Thống kê & Báo cáo học tập</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
-            Theo dõi chi tiết hiệu suất, chuỗi ngày học liên tục và phân tích
-            chuyên sâu theo thuật toán Spaced Repetition.
+            Theo dõi hiệu suất học Từ vựng & Kanji Hán Việt, chuỗi ngày liên
+            tục và phân tích tiến độ SM-2.
           </p>
         </div>
 
-        <StatsExportMenu onExport={stats.handleExportData} />
+        <StatsExportMenu
+          onExport={handleExportData}
+          isExporting={isExporting}
+        />
       </div>
 
       {/* 3 Tabs Điều hướng */}
       <Tabs
         value={activeTab}
-        onValueChange={setActiveTab}
+        onValueChange={(val) => {
+          if (typeof val === "string") setActiveTab(val)
+        }}
         className="flex flex-col gap-6"
       >
-        <TabsList className="bg-muted/60 border-border w-fit rounded-2xl border p-1">
+        <TabsList className="bg-muted/60 border-border h-auto w-fit flex-wrap rounded-2xl border p-1">
           <TabsTrigger
             value="overview"
             className="rounded-xl px-4 py-2 text-xs font-semibold"
@@ -87,42 +246,42 @@ export function StatsClient({
           </TabsTrigger>
         </TabsList>
 
-        {/* TAB 1: TỔNG QUAN (OVERVIEW) */}
+        {/* TAB 1: TỔNG QUAN 365 NGÀY */}
         <TabsContent value="overview" className="m-0">
           <StatsOverviewTab
-            weeklySummary={initialWeeklySummary}
-            heatmapYear={stats.heatmapYear}
-            isHeatmapPending={stats.isHeatmapPending}
-            onYearChange={stats.handleYearChange}
-            totalHeatmapCards={stats.totalHeatmapCards}
-            activeDaysCount={stats.activeDaysCount}
-            heatmapWeeks={stats.heatmapWeeks}
-            hoveredCell={stats.hoveredCell}
-            setHoveredCell={stats.setHoveredCell}
+            overview={initialOverview}
+            heatmapData={heatmapData}
+            heatmapYear={heatmapYear}
+            isHeatmapPending={isHeatmapPending}
+            onYearChange={handleYearChange}
           />
         </TabsContent>
 
-        {/* TAB 2: PHÂN TÍCH CHI TIẾT (ANALYTICS) */}
+        {/* TAB 2: PHÂN TÍCH CHI TIẾT */}
         <TabsContent value="analytics" className="m-0">
           <StatsAnalyticsTab
-            dailyStats={stats.dailyStats}
-            timeRange={stats.timeRange}
-            isDailyPending={stats.isDailyPending}
-            onTimeRangeChange={stats.handleTimeRangeChange}
-            srsDistribution={initialSrsDistribution}
-            topSets={initialTopSets}
+            dailyStats={dailyStats}
+            timeRange={timeRange}
+            isDailyPending={isDailyPending}
+            onTimeRangeChange={handleTimeRangeChange}
+            srsByDomain={initialSrsByDomain}
+            modePerformance={initialModePerformance}
+            topVocabSets={initialTopVocabSets}
+            topKanjiLessons={initialTopKanjiLessons}
           />
         </TabsContent>
 
-        {/* TAB 3: LỊCH SỬ PHIÊN HỌC (SESSION HISTORY) */}
+        {/* TAB 3: LỊCH SỬ PHIÊN HỌC */}
         <TabsContent value="history" className="m-0">
           <StatsSessionsTab
-            sessionsData={stats.sessionsData}
-            sessionPage={stats.sessionPage}
-            selectedModeFilter={stats.selectedModeFilter}
-            isSessionPending={stats.isSessionPending}
-            onModeChange={stats.handleModeChange}
-            onPageChange={stats.handlePageChange}
+            sessionsData={sessionsData}
+            sessionPage={sessionPage}
+            selectedDomain={selectedDomain}
+            selectedModeFilter={selectedModeFilter}
+            isSessionPending={isSessionPending}
+            onDomainChange={handleDomainChange}
+            onModeChange={handleModeChange}
+            onPageChange={handlePageChange}
           />
         </TabsContent>
       </Tabs>

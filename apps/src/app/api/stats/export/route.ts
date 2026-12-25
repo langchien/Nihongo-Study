@@ -1,104 +1,63 @@
 import { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
-import { getAuthUser } from "@/lib/auth"
+import { APP_TIMEZONE, getDateKeyInTimezone } from "@/lib/srs"
+import {
+  getDailyStats,
+  getModePerformance,
+  getOverviewKpiSummary,
+  getSrsDistributionAllDomains,
+  getStudySessionsHistory,
+  getTopKanjiLessons,
+  getTopVocabSets,
+} from "@/lib/dal/stats"
 
-export async function GET(req: Request) {
+export const dynamic = "force-dynamic"
+
+export async function GET() {
   try {
-    const user = await getAuthUser(req)
-    if (!user) {
-      return NextResponse.json(
-        { error: "Vui lòng đăng nhập để xuất dữ liệu thống kê." },
-        { status: 401 }
-      )
-    }
+    const now = new Date()
+    const dateKey = getDateKeyInTimezone(now, APP_TIMEZONE)
 
-    const [userGoal, dailyStats, srsStats, sessions, sets] = await Promise.all([
-      prisma.userGoal.findUnique({
-        where: { userId: user.id },
-      }),
-      prisma.dailyStats.findMany({
-        where: { userId: user.id },
-        orderBy: { date: "asc" },
-      }),
-      prisma.sRSData.findMany({
-        where: { userId: user.id },
-        select: {
-          status: true,
-          easeFactor: true,
-          interval: true,
-          repetitions: true,
-          correctCount: true,
-          incorrectCount: true,
-          lastReviewDate: true,
-          nextReviewDate: true,
-        },
-      }),
-      prisma.studySession.findMany({
-        where: { userId: user.id },
-        orderBy: { startedAt: "desc" },
-        include: {
-          studySet: {
-            select: { id: true, name: true },
-          },
-        },
-      }),
-      prisma.studySet.findMany({
-        where: { userId: user.id },
-        select: {
-          id: true,
-          name: true,
-          cardCount: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      }),
+    const [
+      overview,
+      dailyStats,
+      srsSummary,
+      modePerformance,
+      topSets,
+      topLessons,
+      recentSessionsResult,
+    ] = await Promise.all([
+      getOverviewKpiSummary(),
+      getDailyStats("all"),
+      getSrsDistributionAllDomains(),
+      getModePerformance(),
+      getTopVocabSets(5),
+      getTopKanjiLessons(5),
+      getStudySessionsHistory({ page: 1, limit: 100, domain: "ALL", mode: "all" }),
     ])
 
-    // Phân bố SRS
-    const srsDistribution = {
-      New: 0,
-      Learning: 0,
-      Review: 0,
-      Mastered: 0,
-    }
-
-    for (const item of srsStats) {
-      if (item.status in srsDistribution) {
-        srsDistribution[item.status as keyof typeof srsDistribution] += 1
-      }
-    }
-
-    const exportData = {
-      exportedAt: new Date().toISOString(),
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-      },
-      goal: userGoal,
-      summary: {
-        totalSets: sets.length,
-        totalCards: sets.reduce((acc, s) => acc + s.cardCount, 0),
-        srsDistribution,
-        totalSessions: sessions.length,
-        totalDaysRecorded: dailyStats.length,
-      },
+    const exportPayload = {
+      exportedAt: now.toISOString(),
+      timezone: APP_TIMEZONE,
+      overview,
       dailyStats,
-      sessions,
-      sets,
+      srsSummary,
+      modePerformance,
+      topSets,
+      topLessons,
+      recentSessions: recentSessionsResult.sessions,
+      recentSessionsPagination: recentSessionsResult.pagination,
     }
 
-    const response = new NextResponse(JSON.stringify(exportData, null, 2), {
+    return new NextResponse(JSON.stringify(exportPayload, null, 2), {
       status: 200,
       headers: {
-        "Content-Type": "application/json",
-        "Content-Disposition": `attachment; filename="nihomemo_stats_report_${new Date().toISOString().split("T")[0]}.json"`,
+        "Content-Type": "application/json; charset=utf-8",
+        "Content-Disposition": `attachment; filename="nihongo-study-stats-${dateKey}.json"`,
+        "Cache-Control": "no-store",
       },
     })
-
-    return response
   } catch (error) {
-    console.error("❌ Lỗi GET /api/stats/export:", error)
+    console.error("[stats] Lỗi GET /api/stats/export:", error)
     return NextResponse.json(
       { error: "Đã xảy ra lỗi máy chủ khi xuất báo cáo thống kê." },
       { status: 500 }
