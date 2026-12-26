@@ -93,7 +93,11 @@ export function MistakesPagination({
             }
           }}
         >
-          <SelectTrigger size="sm" className="w-28" aria-label="Số dòng mỗi trang">
+          <SelectTrigger
+            size="sm"
+            className="w-28"
+            aria-label="Số dòng mỗi trang"
+          >
             <SelectValue>{`${pageSize} / trang`}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -159,7 +163,9 @@ export function MistakesPagination({
               aria-label="Trang sau"
               aria-disabled={!canNext}
               tabIndex={canNext ? undefined : -1}
-              className={!canNext ? "pointer-events-none opacity-50" : undefined}
+              className={
+                !canNext ? "pointer-events-none opacity-50" : undefined
+              }
               onClick={(event) => {
                 event.preventDefault()
                 if (canNext) onNextPage()

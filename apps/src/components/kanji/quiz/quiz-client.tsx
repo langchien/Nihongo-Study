@@ -234,7 +234,8 @@ export function QuizClient({
       })
 
     const questions = makeBatch(0)
-    const learnedTag = onlyLearned && isOnlyLearnedApplicable ? " · Chỉ chữ đã học" : ""
+    const learnedTag =
+      onlyLearned && isOnlyLearnedApplicable ? " · Chỉ chữ đã học" : ""
 
     return {
       questions,

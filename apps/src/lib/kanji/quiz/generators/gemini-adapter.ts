@@ -27,7 +27,8 @@ export function parseGeminiOptions(
     const obj = (item ?? {}) as RawGeminiOption
     return {
       id: `${questionId}-opt-${idx}`,
-      label: typeof obj.label === "string" ? obj.label : String(obj.label ?? ""),
+      label:
+        typeof obj.label === "string" ? obj.label : String(obj.label ?? ""),
       isCorrect: Boolean(obj.isCorrect),
       rationale:
         typeof obj.rationale === "string" && obj.rationale.trim().length > 0

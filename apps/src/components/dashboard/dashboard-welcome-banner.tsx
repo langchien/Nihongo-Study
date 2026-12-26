@@ -63,10 +63,7 @@ export function DashboardWelcomeBanner({
                     : "Hãy học thêm 1 lượt hôm nay để giữ chuỗi!"
                 }
               >
-                <FlameIcon
-                  data-icon="inline-start"
-                  className="fill-current"
-                />
+                <FlameIcon data-icon="inline-start" className="fill-current" />
                 <span>Chuỗi {streak.current} ngày liên tiếp</span>
               </Badge>
             ) : (

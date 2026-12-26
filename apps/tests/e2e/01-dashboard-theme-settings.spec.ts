@@ -122,7 +122,9 @@ test.describe("E2E 01: Health, Dashboard /, Theme shortcut (D) & Settings cục 
 
     // Chuyển qua các tab còn lại đảm bảo render không lỗi
     await page.getByRole("tab", { name: /Học tập & TTS/i }).click()
-    await expect(page.getByText(/Lặp lại thẻ Khó|Phát âm TTS/i).first()).toBeVisible()
+    await expect(
+      page.getByText(/Lặp lại thẻ Khó|Phát âm TTS/i).first()
+    ).toBeVisible()
     await page.getByRole("tab", { name: /Phím tắt/i }).click()
     await page.getByRole("tab", { name: /Dữ liệu/i }).click()
     await expect(page.getByText(/Khôi phục mặc định/i).first()).toBeVisible()

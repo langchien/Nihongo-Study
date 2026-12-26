@@ -1,11 +1,20 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FolderIcon,
+  FolderOpenIcon,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import { Progress } from "@/components/ui/progress"
 import type { LearnLessonGroup } from "@/lib/kanji/learn/types"
 import {
@@ -36,7 +45,9 @@ function getProgressPercent(learned: number, total: number): number {
   return total > 0 ? Math.round((learned / total) * 100) : 0
 }
 
-function collectAllFolderIds(nodes: readonly LessonFolderNode<LearnLessonGroup>[]): string[] {
+function collectAllFolderIds(
+  nodes: readonly LessonFolderNode<LearnLessonGroup>[]
+): string[] {
   const ids: string[] = []
   const visit = (list: readonly LessonFolderNode<LearnLessonGroup>[]) => {
     for (const node of list) {
@@ -59,7 +70,10 @@ function getLessonAncestors(
   if (!activeLesson.folderId || !folderRecordById.has(activeLesson.folderId)) {
     return [UNCATEGORIZED_ID]
   }
-  return [...getAncestorFolderIds(activeLesson.folderId, folderRecordById), activeLesson.folderId]
+  return [
+    ...getAncestorFolderIds(activeLesson.folderId, folderRecordById),
+    activeLesson.folderId,
+  ]
 }
 
 interface LessonRowProps {
@@ -70,7 +84,13 @@ interface LessonRowProps {
   onSelectLesson: (lessonId: string) => void
 }
 
-function LessonRow({ lesson, isSelected, learned, indentPx, onSelectLesson }: LessonRowProps) {
+function LessonRow({
+  lesson,
+  isSelected,
+  learned,
+  indentPx,
+  onSelectLesson,
+}: LessonRowProps) {
   const pct = getProgressPercent(learned, lesson.totalCount)
   return (
     <div style={indentPx > 0 ? { paddingLeft: indentPx } : undefined}>
@@ -84,14 +104,18 @@ function LessonRow({ lesson, isSelected, learned, indentPx, onSelectLesson }: Le
           <div className="flex min-w-0 items-center gap-1.5">
             <Badge variant="outline">{lesson.code}</Badge>
             {lesson.jlptLevel && (
-              <span className="text-muted-foreground text-xs">{lesson.jlptLevel}</span>
+              <span className="text-muted-foreground text-xs">
+                {lesson.jlptLevel}
+              </span>
             )}
           </div>
           <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
             Đã học {learned}/{lesson.totalCount}
           </span>
         </div>
-        <span className="text-foreground truncate text-xs font-medium">{lesson.title}</span>
+        <span className="text-foreground truncate text-xs font-medium">
+          {lesson.title}
+        </span>
         <Progress value={pct} className="gap-0" />
       </Button>
     </div>
@@ -148,7 +172,9 @@ function FolderBranch({
               ) : (
                 <FolderIcon className="text-muted-foreground size-3.5 shrink-0" />
               )}
-              <span className="text-foreground truncate text-xs font-semibold">{node.name}</span>
+              <span className="text-foreground truncate text-xs font-semibold">
+                {node.name}
+              </span>
             </div>
             <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
               Đã học {node.learnedKanjiCount}/{node.totalKanjiCount}
@@ -212,14 +238,20 @@ export function LessonFolderTree({
 
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => {
     const initial = new Set<string>(tree.roots.map((root) => root.id))
-    for (const id of getLessonAncestors(activeGroupId, lessons, folderRecordById)) {
+    for (const id of getLessonAncestors(
+      activeGroupId,
+      lessons,
+      folderRecordById
+    )) {
       initial.add(id)
     }
     if (tree.rootLessons.length > 0) initial.add(UNCATEGORIZED_ID)
     return initial
   })
 
-  const [prevSignalVersion, setPrevSignalVersion] = React.useState(expandSignal?.version ?? 0)
+  const [prevSignalVersion, setPrevSignalVersion] = React.useState(
+    expandSignal?.version ?? 0
+  )
   const currentSignalVersion = expandSignal?.version ?? 0
   if (expandSignal && currentSignalVersion !== prevSignalVersion) {
     setPrevSignalVersion(currentSignalVersion)
@@ -232,10 +264,15 @@ export function LessonFolderTree({
     }
   }
 
-  const [prevActiveGroupId, setPrevActiveGroupId] = React.useState(activeGroupId)
+  const [prevActiveGroupId, setPrevActiveGroupId] =
+    React.useState(activeGroupId)
   if (activeGroupId !== prevActiveGroupId) {
     setPrevActiveGroupId(activeGroupId)
-    const ancestors = getLessonAncestors(activeGroupId, lessons, folderRecordById)
+    const ancestors = getLessonAncestors(
+      activeGroupId,
+      lessons,
+      folderRecordById
+    )
     if (ancestors.some((id) => !expandedIds.has(id))) {
       const next = new Set(expandedIds)
       for (const id of ancestors) next.add(id)
@@ -262,7 +299,11 @@ export function LessonFolderTree({
       if (isKanjiLearned(id)) learnedCount += 1
     }
     const totalCount = kanjiSet.size
-    return { learnedCount, totalCount, percentage: getProgressPercent(learnedCount, totalCount) }
+    return {
+      learnedCount,
+      totalCount,
+      percentage: getProgressPercent(learnedCount, totalCount),
+    }
   }, [tree.rootLessons, isKanjiLearned])
 
   if (lessonFolders.length === 0) {
@@ -331,7 +372,8 @@ export function LessonFolderTree({
                 </span>
               </div>
               <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
-                Đã học {uncategorizedStats.learnedCount}/{uncategorizedStats.totalCount}
+                Đã học {uncategorizedStats.learnedCount}/
+                {uncategorizedStats.totalCount}
               </span>
             </div>
             <Progress value={uncategorizedStats.percentage} className="gap-0" />

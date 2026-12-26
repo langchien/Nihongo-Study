@@ -15,11 +15,17 @@ import type {
 import { previewIntervals } from "@/lib/srs/sm2"
 
 import {
-  createInitialFlashcardState, deriveForgottenCards, deriveGradeCounts,
-  flashcardQueueReducer, getCardPrimaryText,
-  type FlashcardQueueAction, type FlashcardQueueState,
-  type FlashcardRequeuePolicy, type GradedHistoryEntry,
-  type QueueSlot, type SessionGradeStats,
+  createInitialFlashcardState,
+  deriveForgottenCards,
+  deriveGradeCounts,
+  flashcardQueueReducer,
+  getCardPrimaryText,
+  type FlashcardQueueAction,
+  type FlashcardQueueState,
+  type FlashcardRequeuePolicy,
+  type GradedHistoryEntry,
+  type QueueSlot,
+  type SessionGradeStats,
 } from "./flashcard-queue-reducer"
 import { useFlashcardShortcuts } from "./use-flashcard-shortcuts"
 
@@ -78,7 +84,10 @@ export const FlashcardContext =
 
 export function useFlashcardPlayer(): FlashcardContextValue {
   const ctx = React.use(FlashcardContext)
-  if (!ctx) throw new Error("useFlashcardPlayer must be used inside <FlashcardPlayer.Provider>.")
+  if (!ctx)
+    throw new Error(
+      "useFlashcardPlayer must be used inside <FlashcardPlayer.Provider>."
+    )
   return ctx
 }
 
@@ -144,7 +153,9 @@ export function FlashcardPlayerProvider({
   const prevCardsRef = React.useRef<FlashcardItem[]>(cards)
   // Tuần tự hóa server action để chấm nhanh + hoàn tác (Z) không đua (race) trên DB
   const mutationChainRef = React.useRef<Promise<void>>(Promise.resolve())
-  const serverSnapshotsRef = React.useRef<Map<number, SrsReviewSnapshot>>(new Map())
+  const serverSnapshotsRef = React.useRef<Map<number, SrsReviewSnapshot>>(
+    new Map()
+  )
   const sessionStartedAtRef = React.useRef<number | null>(null)
   const sessionRecordedRef = React.useRef<boolean>(false)
 
@@ -218,10 +229,22 @@ export function FlashcardPlayerProvider({
       .catch(() => undefined)
   }, [])
 
-  const flip = React.useCallback(() => dispatchSync({ type: "FLIP" }), [dispatchSync])
-  const prevHistory = React.useCallback(() => dispatchSync({ type: "PREV_HISTORY" }), [dispatchSync])
-  const nextHistory = React.useCallback(() => dispatchSync({ type: "NEXT_HISTORY" }), [dispatchSync])
-  const exitHistory = React.useCallback(() => dispatchSync({ type: "EXIT_HISTORY" }), [dispatchSync])
+  const flip = React.useCallback(
+    () => dispatchSync({ type: "FLIP" }),
+    [dispatchSync]
+  )
+  const prevHistory = React.useCallback(
+    () => dispatchSync({ type: "PREV_HISTORY" }),
+    [dispatchSync]
+  )
+  const nextHistory = React.useCallback(
+    () => dispatchSync({ type: "NEXT_HISTORY" }),
+    [dispatchSync]
+  )
+  const exitHistory = React.useCallback(
+    () => dispatchSync({ type: "EXIT_HISTORY" }),
+    [dispatchSync]
+  )
   const retryForgotten = React.useCallback(() => {
     const prev = stateRef.current
     if (dispatchSync({ type: "RETRY_FORGOTTEN" }) !== prev) {
@@ -233,19 +256,30 @@ export function FlashcardPlayerProvider({
     (enabled: boolean) => dispatchSync({ type: "SET_REQUEUE_HARD", enabled }),
     [dispatchSync]
   )
-  const restartNewRound = React.useCallback(() => onRestartNewRound?.(), [onRestartNewRound])
+  const restartNewRound = React.useCallback(
+    () => onRestartNewRound?.(),
+    [onRestartNewRound]
+  )
   const openHelp = React.useCallback(() => setIsHelpOpen(true), [])
   const closeHelp = React.useCallback(() => setIsHelpOpen(false), [])
 
   const grade = React.useCallback(
     (nextGrade: SrsGrade) => {
       const prev = stateRef.current
-      const next = dispatchSync({ type: "GRADE", grade: nextGrade, now: new Date() })
+      const next = dispatchSync({
+        type: "GRADE",
+        grade: nextGrade,
+        now: new Date(),
+      })
       if (next === prev || next.history.length <= prev.history.length) return
 
       const entry = next.history[next.history.length - 1]
       if (entry.cardAfter.srs) {
-        onCardGraded?.({ card: entry.cardAfter, grade: nextGrade, nextSrs: entry.cardAfter.srs })
+        onCardGraded?.({
+          card: entry.cardAfter,
+          grade: nextGrade,
+          nextSrs: entry.cardAfter.srs,
+        })
       }
       enqueueMutation(async () => {
         try {
@@ -274,11 +308,17 @@ export function FlashcardPlayerProvider({
     const lastEntry = prev.history[prev.history.length - 1]
     if (dispatchSync({ type: "UNDO" }) === prev) return
 
-    toast.message(`Đã hoàn tác thẻ "${getCardPrimaryText(lastEntry.cardBefore)}"`, {
-      id: "flashcard-undo",
-      duration: 1800,
+    toast.message(
+      `Đã hoàn tác thẻ "${getCardPrimaryText(lastEntry.cardBefore)}"`,
+      {
+        id: "flashcard-undo",
+        duration: 1800,
+      }
+    )
+    onCardUndone?.({
+      card: lastEntry.cardBefore,
+      restoredSrs: lastEntry.cardBefore.srs ?? null,
     })
-    onCardUndone?.({ card: lastEntry.cardBefore, restoredSrs: lastEntry.cardBefore.srs ?? null })
     enqueueMutation(async () => {
       const snapshot = serverSnapshotsRef.current.get(lastEntry.historyId)
       serverSnapshotsRef.current.delete(lastEntry.historyId)
@@ -286,7 +326,9 @@ export function FlashcardPlayerProvider({
       try {
         const result = await undoFlashcardGrade(snapshot)
         if (!result.ok) {
-          toast.error(result.error || "Không thể hoàn tác trạng thái SRS trên máy chủ.")
+          toast.error(
+            result.error || "Không thể hoàn tác trạng thái SRS trên máy chủ."
+          )
         }
       } catch {
         toast.error("Không thể kết nối máy chủ để hoàn tác lần chấm.")
@@ -294,27 +336,47 @@ export function FlashcardPlayerProvider({
     })
   }, [dispatchSync, enqueueMutation, onCardUndone])
 
-  const isReviewingHistory = queueState.historyViewIndex !== null && !queueState.isFinished
+  const isReviewingHistory =
+    queueState.historyViewIndex !== null && !queueState.isFinished
   const historyEntry =
     isReviewingHistory &&
     queueState.historyViewIndex !== null &&
     queueState.historyViewIndex < queueState.history.length
       ? queueState.history[queueState.historyViewIndex]
       : null
-  const activeSlot = !queueState.isFinished ? queueState.queue[queueState.currentIndex] : undefined
-  const displayedCard = historyEntry ? historyEntry.cardBefore : activeSlot?.card
-  const displayedFlipped = isReviewingHistory ? queueState.isHistoryFlipped : queueState.isFlipped
+  const activeSlot = !queueState.isFinished
+    ? queueState.queue[queueState.currentIndex]
+    : undefined
+  const displayedCard = historyEntry
+    ? historyEntry.cardBefore
+    : activeSlot?.card
+  const displayedFlipped = isReviewingHistory
+    ? queueState.isHistoryFlipped
+    : queueState.isFlipped
   const canUndo = queueState.history.length > 0
   const canGoPrev =
     !queueState.isFinished &&
     queueState.history.length > 0 &&
     (queueState.historyViewIndex === null || queueState.historyViewIndex > 0)
-  const canGoNext = !queueState.isFinished && queueState.historyViewIndex !== null
+  const canGoNext =
+    !queueState.isFinished && queueState.historyViewIndex !== null
 
-  const forgottenCards = React.useMemo(() => deriveForgottenCards(queueState.history), [queueState.history])
-  const gradeCounts = React.useMemo(() => deriveGradeCounts(queueState.history), [queueState.history])
+  const forgottenCards = React.useMemo(
+    () => deriveForgottenCards(queueState.history),
+    [queueState.history]
+  )
+  const gradeCounts = React.useMemo(
+    () => deriveGradeCounts(queueState.history),
+    [queueState.history]
+  )
   const intervals = React.useMemo(
-    () => (displayedCard ? previewIntervals(displayedCard.srs ?? null, DETERMINISTIC_PREVIEW_DATE) : null),
+    () =>
+      displayedCard
+        ? previewIntervals(
+            displayedCard.srs ?? null,
+            DETERMINISTIC_PREVIEW_DATE
+          )
+        : null,
     [displayedCard]
   )
 
@@ -342,7 +404,8 @@ export function FlashcardPlayerProvider({
   })
 
   const state = React.useMemo<FlashcardContextState>(() => {
-    const { requeueAgain, nextSlotId, nextHistoryId, ...publicQueueState } = queueState
+    const { requeueAgain, nextSlotId, nextHistoryId, ...publicQueueState } =
+      queueState
     void requeueAgain
     void nextSlotId
     void nextHistoryId
@@ -362,23 +425,59 @@ export function FlashcardPlayerProvider({
       isHelpOpen,
     }
   }, [
-    queueState, isReviewingHistory, historyEntry, activeSlot, displayedCard,
-    displayedFlipped, canUndo, canGoPrev, canGoNext, forgottenCards,
-    gradeCounts, intervals, isHelpOpen,
+    queueState,
+    isReviewingHistory,
+    historyEntry,
+    activeSlot,
+    displayedCard,
+    displayedFlipped,
+    canUndo,
+    canGoPrev,
+    canGoNext,
+    forgottenCards,
+    gradeCounts,
+    intervals,
+    isHelpOpen,
   ])
 
   const actions = React.useMemo<FlashcardContextActions>(
     () => ({
-      flip, grade, undo, prevHistory, nextHistory, exitHistory, retryForgotten,
-      setRequeueHard, restartNewRound, openHelp, closeHelp, setHelpOpen: setIsHelpOpen,
+      flip,
+      grade,
+      undo,
+      prevHistory,
+      nextHistory,
+      exitHistory,
+      retryForgotten,
+      setRequeueHard,
+      restartNewRound,
+      openHelp,
+      closeHelp,
+      setHelpOpen: setIsHelpOpen,
     }),
-    [flip, grade, undo, prevHistory, nextHistory, exitHistory, retryForgotten, setRequeueHard, restartNewRound, openHelp, closeHelp]
+    [
+      flip,
+      grade,
+      undo,
+      prevHistory,
+      nextHistory,
+      exitHistory,
+      retryForgotten,
+      setRequeueHard,
+      restartNewRound,
+      openHelp,
+      closeHelp,
+    ]
   )
 
   const meta = React.useMemo<FlashcardContextMeta>(
     () => ({
-      title, subtitle, restartLabel, exitLabel,
-      hasRestartAction: Boolean(onRestartNewRound), onExit,
+      title,
+      subtitle,
+      restartLabel,
+      exitLabel,
+      hasRestartAction: Boolean(onRestartNewRound),
+      onExit,
     }),
     [title, subtitle, restartLabel, exitLabel, onRestartNewRound, onExit]
   )

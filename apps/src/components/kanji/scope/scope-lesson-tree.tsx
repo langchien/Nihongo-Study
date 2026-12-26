@@ -1,11 +1,20 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FolderIcon,
+  FolderOpenIcon,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   Field,
   FieldContent,
@@ -54,7 +63,10 @@ function buildInitialExpandedIds(
   for (const lesson of lessons) {
     if (!selectedSet.has(lesson.id) || !lesson.folderId) continue
     expanded.add(lesson.folderId)
-    for (const ancestorId of getAncestorFolderIds(lesson.folderId, recordById)) {
+    for (const ancestorId of getAncestorFolderIds(
+      lesson.folderId,
+      recordById
+    )) {
       expanded.add(ancestorId)
     }
   }
@@ -78,7 +90,10 @@ function LessonCheckboxRow({
     <div style={paddingLeftPx > 0 ? { paddingLeft: paddingLeftPx } : undefined}>
       <FieldLabel>
         <Field orientation="horizontal">
-          <Checkbox checked={checked} onCheckedChange={(val) => onCheckedChange(Boolean(val))} />
+          <Checkbox
+            checked={checked}
+            onCheckedChange={(val) => onCheckedChange(Boolean(val))}
+          />
           <FieldContent>
             <FieldTitle>
               {lesson.code} — {lesson.title}
@@ -107,7 +122,10 @@ function FolderTreeBranch({
   selectedSet: ReadonlySet<string>
   unitNoun: string
   onToggleExpand: (folderId: string, open: boolean) => void
-  onToggleFolderLessons: (descendantLessonIds: readonly string[], checked: boolean) => void
+  onToggleFolderLessons: (
+    descendantLessonIds: readonly string[],
+    checked: boolean
+  ) => void
   onToggleLessonId: (lessonId: string, checked: boolean) => void
 }) {
   const isOpen = expandedIds.has(node.id)
@@ -131,7 +149,11 @@ function FolderTreeBranch({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label={isOpen ? `Thu gọn thư mục ${node.name}` : `Mở rộng thư mục ${node.name}`}
+                aria-label={
+                  isOpen
+                    ? `Thu gọn thư mục ${node.name}`
+                    : `Mở rộng thư mục ${node.name}`
+                }
               />
             }
           >
@@ -147,16 +169,26 @@ function FolderTreeBranch({
           disabled={node.descendantLessonIds.length === 0}
           aria-label={`Chọn tất cả bài học trong thư mục ${node.name}`}
           onCheckedChange={() =>
-            onToggleFolderLessons(node.descendantLessonIds, checkboxState !== "checked")
+            onToggleFolderLessons(
+              node.descendantLessonIds,
+              checkboxState !== "checked"
+            )
           }
         />
 
         <span className="text-muted-foreground shrink-0" aria-hidden="true">
-          {isOpen ? <FolderOpenIcon className="size-4" /> : <FolderIcon className="size-4" />}
+          {isOpen ? (
+            <FolderOpenIcon className="size-4" />
+          ) : (
+            <FolderIcon className="size-4" />
+          )}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{node.name}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+          {node.name}
+        </span>
         <span className="text-muted-foreground shrink-0 text-xs">
-          {node.descendantLessonIds.length} bài · {node.totalKanjiCount} {unitNoun}
+          {node.descendantLessonIds.length} bài · {node.totalKanjiCount}{" "}
+          {unitNoun}
         </span>
       </div>
 
@@ -183,7 +215,9 @@ function FolderTreeBranch({
                   checked={selectedSet.has(lesson.id)}
                   unitNoun={unitNoun}
                   paddingLeftPx={node.depth * 16 + 16}
-                  onCheckedChange={(checked) => onToggleLessonId(lesson.id, checked)}
+                  onCheckedChange={(checked) =>
+                    onToggleLessonId(lesson.id, checked)
+                  }
                 />
               ))}
             </div>
@@ -198,18 +232,29 @@ export function ScopeMultiLessonTree() {
   const { state, actions, meta } = useScopePickerContext()
   const { lessonTree } = state
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() =>
-    buildInitialExpandedIds(meta.lessonFolders, meta.lessons, state.lessonIds, lessonTree.roots)
+    buildInitialExpandedIds(
+      meta.lessonFolders,
+      meta.lessons,
+      state.lessonIds,
+      lessonTree.roots
+    )
   )
-  const selectedSet = React.useMemo(() => new Set(state.lessonIds), [state.lessonIds])
+  const selectedSet = React.useMemo(
+    () => new Set(state.lessonIds),
+    [state.lessonIds]
+  )
 
-  const handleToggleExpand = React.useCallback((folderId: string, open: boolean) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev)
-      if (open) next.add(folderId)
-      else next.delete(folderId)
-      return next
-    })
-  }, [])
+  const handleToggleExpand = React.useCallback(
+    (folderId: string, open: boolean) => {
+      setExpandedIds((prev) => {
+        const next = new Set(prev)
+        if (open) next.add(folderId)
+        else next.delete(folderId)
+        return next
+      })
+    },
+    []
+  )
 
   if (meta.lessonFolders.length === 0) {
     return (
@@ -222,7 +267,9 @@ export function ScopeMultiLessonTree() {
               lesson={lesson}
               checked={selectedSet.has(lesson.id)}
               unitNoun={meta.unitNoun}
-              onCheckedChange={(checked) => actions.toggleLessonId(lesson.id, checked)}
+              onCheckedChange={(checked) =>
+                actions.toggleLessonId(lesson.id, checked)
+              }
             />
           ))}
         </FieldGroup>
@@ -249,7 +296,9 @@ export function ScopeMultiLessonTree() {
 
         {lessonTree.rootLessons.length > 0 && (
           <div className="border-border flex flex-col gap-2 border-t pt-3">
-            <span className="text-muted-foreground px-2 text-xs font-medium">Chưa phân loại</span>
+            <span className="text-muted-foreground px-2 text-xs font-medium">
+              Chưa phân loại
+            </span>
             <FieldGroup className="grid gap-2 md:grid-cols-2">
               {lessonTree.rootLessons.map((lesson) => (
                 <LessonCheckboxRow
@@ -257,7 +306,9 @@ export function ScopeMultiLessonTree() {
                   lesson={lesson}
                   checked={selectedSet.has(lesson.id)}
                   unitNoun={meta.unitNoun}
-                  onCheckedChange={(checked) => actions.toggleLessonId(lesson.id, checked)}
+                  onCheckedChange={(checked) =>
+                    actions.toggleLessonId(lesson.id, checked)
+                  }
                 />
               ))}
             </FieldGroup>
@@ -275,12 +326,16 @@ export function ScopeSingleLessonOrFolderSelect() {
 
   const items = React.useMemo<SelectItemOption[]>(() => {
     if (!hasFolders) {
-      return meta.lessons.map((l) => ({ value: l.id, label: fmtLessonLabel(l, meta.unitNoun) }))
+      return meta.lessons.map((l) => ({
+        value: l.id,
+        label: fmtLessonLabel(l, meta.unitNoun),
+      }))
     }
     const result: SelectItemOption[] = []
     const visit = (nodes: readonly LessonFolderNode<QuizLessonOption>[]) => {
       for (const node of nodes) {
-        const folderIndent = node.depth > 1 ? `${"\u00A0\u00A0".repeat(node.depth - 1)}↳ ` : ""
+        const folderIndent =
+          node.depth > 1 ? `${"\u00A0\u00A0".repeat(node.depth - 1)}↳ ` : ""
         result.push({
           value: `folder:${node.id}`,
           label: `${folderIndent}${fmtFolderLabel(node, meta.unitNoun)}`,
@@ -297,13 +352,24 @@ export function ScopeSingleLessonOrFolderSelect() {
     }
     visit(lessonTree.roots)
     for (const lesson of lessonTree.rootLessons) {
-      result.push({ value: `lesson:${lesson.id}`, label: fmtLessonLabel(lesson, meta.unitNoun) })
+      result.push({
+        value: `lesson:${lesson.id}`,
+        label: fmtLessonLabel(lesson, meta.unitNoun),
+      })
     }
     return result
-  }, [hasFolders, meta.lessons, meta.unitNoun, lessonTree.roots, lessonTree.rootLessons])
+  }, [
+    hasFolders,
+    meta.lessons,
+    meta.unitNoun,
+    lessonTree.roots,
+    lessonTree.rootLessons,
+  ])
 
   const label = hasFolders ? "Chọn bài học hoặc thư mục" : "Chọn bài học"
-  const placeholder = hasFolders ? "Chọn bài học hoặc thư mục..." : "Chọn bài học..."
+  const placeholder = hasFolders
+    ? "Chọn bài học hoặc thư mục..."
+    : "Chọn bài học..."
   const value = hasFolders
     ? state.source === "folder" && state.folderId
       ? `folder:${state.folderId}`

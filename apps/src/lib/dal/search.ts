@@ -450,9 +450,7 @@ export async function globalSearch(
       hanViet: c.hanViet,
       meaningVi: c.meaningVi,
       primaryKanjiId: target?.kanjiId ?? null,
-      href: target
-        ? buildKanjiHref(target.kanjiId, target.lessonId)
-        : "/kanji",
+      href: target ? buildKanjiHref(target.kanjiId, target.lessonId) : "/kanji",
     }
   })
 

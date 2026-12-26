@@ -442,9 +442,7 @@ export function KanjiMistakesTable({
               type="button"
               variant="outline"
               disabled={isBulkPending}
-              onClick={() =>
-                onBulkUpdateStatus(selectedActiveIds, "MASTERED")
-              }
+              onClick={() => onBulkUpdateStatus(selectedActiveIds, "MASTERED")}
             >
               {isBulkPending ? (
                 <Spinner data-icon="inline-start" />
@@ -460,9 +458,7 @@ export function KanjiMistakesTable({
               type="button"
               variant="secondary"
               disabled={isBulkPending}
-              onClick={() =>
-                onBulkUpdateStatus(selectedMasteredIds, "ACTIVE")
-              }
+              onClick={() => onBulkUpdateStatus(selectedMasteredIds, "ACTIVE")}
             >
               {isBulkPending ? (
                 <Spinner data-icon="inline-start" />

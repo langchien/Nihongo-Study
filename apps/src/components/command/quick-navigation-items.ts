@@ -50,7 +50,14 @@ export const QUICK_NAVIGATION_ITEMS: QuickNavigationItem[] = [
     href: "/kanji",
     icon: BookOpen,
     group: "kanji",
-    keywords: ["kanji", "hoc kanji", "han viet", "bo thu", "net viet", "chu han"],
+    keywords: [
+      "kanji",
+      "hoc kanji",
+      "han viet",
+      "bo thu",
+      "net viet",
+      "chu han",
+    ],
   },
   {
     label: "Flashcard Kanji",
@@ -114,7 +121,14 @@ export const QUICK_NAVIGATION_ITEMS: QuickNavigationItem[] = [
     href: "/import-export",
     icon: UploadCloud,
     group: "system",
-    keywords: ["nhap xuat", "import", "export", "backup", "sao luu", "khoi phuc"],
+    keywords: [
+      "nhap xuat",
+      "import",
+      "export",
+      "backup",
+      "sao luu",
+      "khoi phuc",
+    ],
   },
   {
     label: "Cài đặt",

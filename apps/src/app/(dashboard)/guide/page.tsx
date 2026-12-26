@@ -30,7 +30,10 @@ export default function GuidePage() {
 
       <Separator />
 
-      <section className="flex flex-col gap-4" aria-label="Chi tiết theo chủ đề">
+      <section
+        className="flex flex-col gap-4"
+        aria-label="Chi tiết theo chủ đề"
+      >
         <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold tracking-tight">
             Di trú dữ liệu, Mẹo sử dụng &amp; Chạy cục bộ

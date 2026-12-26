@@ -55,8 +55,7 @@ export const SRS_STATUS_META: Record<
 > = {
   New: {
     label: "Mới",
-    className:
-      "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    className: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
   },
   Learning: {
     label: "Đang học",
@@ -81,8 +80,7 @@ export const ITEM_TYPE_META: Record<
 > = {
   CARD: {
     label: "Từ vựng",
-    className:
-      "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    className: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
   },
   KANJI: {
     label: "Chữ Hán",

@@ -65,7 +65,8 @@ export function SettingsFontPreferences({
             </SelectContent>
           </Select>
           <FieldDescription className="text-[11px]">
-            Áp dụng tức thì lên thuộc tính <code>data-font-size</code> của trang.
+            Áp dụng tức thì lên thuộc tính <code>data-font-size</code> của
+            trang.
           </FieldDescription>
         </Field>
 

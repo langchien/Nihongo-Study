@@ -116,7 +116,9 @@ export function StatsOverviewTab({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsKpiCard
             label="Thẻ đã học 7 ngày qua"
-            value={weeklyComparison.thisWeek.cardsStudied.toLocaleString("vi-VN")}
+            value={weeklyComparison.thisWeek.cardsStudied.toLocaleString(
+              "vi-VN"
+            )}
             unit="thẻ"
             growthPercent={weeklyComparison.growth.cardsStudiedPercent}
             previousSubtext={

@@ -24,7 +24,9 @@ import {
   type VocabMistakeRow,
 } from "@/lib/mistakes/helpers"
 
-function makeVocabRow(overrides: Partial<VocabMistakeRow> = {}): VocabMistakeRow {
+function makeVocabRow(
+  overrides: Partial<VocabMistakeRow> = {}
+): VocabMistakeRow {
   return {
     id: "m-1",
     cardId: "card-1",
@@ -45,7 +47,9 @@ function makeVocabRow(overrides: Partial<VocabMistakeRow> = {}): VocabMistakeRow
   }
 }
 
-function makeKanjiRow(overrides: Partial<KanjiMistakeRow> = {}): KanjiMistakeRow {
+function makeKanjiRow(
+  overrides: Partial<KanjiMistakeRow> = {}
+): KanjiMistakeRow {
   return {
     id: "km-1",
     itemType: "KANJI",
@@ -233,7 +237,9 @@ describe("Phase 4 Helpers: normalizeVietnamese & Mistakes URL builders", () => {
   it("buildKanjiMistakeQuizHref chỉ lọc mục ACTIVE và trả /kanji/quiz khi rỗng", () => {
     expect(buildKanjiMistakeQuizHref([])).toBe("/kanji/quiz")
     expect(
-      buildKanjiMistakeQuizHref([makeKanjiRow({ id: "km-1", status: "MASTERED" })])
+      buildKanjiMistakeQuizHref([
+        makeKanjiRow({ id: "km-1", status: "MASTERED" }),
+      ])
     ).toBe("/kanji/quiz")
 
     const href = buildKanjiMistakeQuizHref([

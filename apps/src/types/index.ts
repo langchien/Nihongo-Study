@@ -3,7 +3,8 @@
  */
 
 export const APP_NAME = "Nihongo Study" as const
-export const APP_TITLE = "Nihongo Study — Học Tiếng Nhật & Kanji Hán Việt" as const
+export const APP_TITLE =
+  "Nihongo Study — Học Tiếng Nhật & Kanji Hán Việt" as const
 
 /**
  * Cấp độ năng lực Nhật ngữ JLPT

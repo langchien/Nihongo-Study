@@ -6,14 +6,8 @@ import { toast } from "sonner"
 import { useTTS } from "@/hooks/useTTS"
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts"
 import { useOptionalAppSettings } from "@/components/providers/app-settings-provider"
-import {
-  recordSrsReviewAction,
-  undoSrsReviewAction,
-} from "@/actions/srs"
-import {
-  startStudySessionAction,
-  endStudySessionAction,
-} from "@/actions/study"
+import { recordSrsReviewAction, undoSrsReviewAction } from "@/actions/srs"
+import { startStudySessionAction, endStudySessionAction } from "@/actions/study"
 import { previewIntervals, type SrsGrade } from "@/lib/srs/sm2"
 import type { SrsReviewSnapshot } from "@/lib/srs/service"
 import {
@@ -97,12 +91,15 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
     sessionIdRef.current = sessionId
   }, [sessionId])
 
-  const dispatchSync = React.useCallback((action: VocabFlashcardQueueAction) => {
-    const next = vocabFlashcardReducer(stateRef.current, action)
-    stateRef.current = next
-    dispatchRaw(action)
-    return next
-  }, [])
+  const dispatchSync = React.useCallback(
+    (action: VocabFlashcardQueueAction) => {
+      const next = vocabFlashcardReducer(stateRef.current, action)
+      stateRef.current = next
+      dispatchRaw(action)
+      return next
+    },
+    []
+  )
 
   const enqueueMutation = React.useCallback((task: () => Promise<void>) => {
     mutationChainRef.current = mutationChainRef.current
@@ -217,7 +214,8 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
     !queueState.isFinished &&
     queueState.history.length > 0 &&
     (queueState.historyViewIndex === null || queueState.historyViewIndex > 0)
-  const canGoNext = !queueState.isFinished && queueState.historyViewIndex !== null
+  const canGoNext =
+    !queueState.isFinished && queueState.historyViewIndex !== null
 
   const forgottenCards = React.useMemo(
     () => deriveVocabForgottenCards(queueState.history),
@@ -230,7 +228,10 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
   const intervals = React.useMemo(
     () =>
       displayedCard
-        ? previewIntervals(displayedCard.srs ?? null, DETERMINISTIC_PREVIEW_DATE)
+        ? previewIntervals(
+            displayedCard.srs ?? null,
+            DETERMINISTIC_PREVIEW_DATE
+          )
         : null,
     [displayedCard]
   )
@@ -254,9 +255,7 @@ export function useFlashcardSession({ setId }: UseFlashcardSessionProps) {
     const finalCorrect = correctCount
     const finalIncorrect = incorrectCount
     const score =
-      totalAnswered > 0
-        ? Math.round((finalCorrect / totalAnswered) * 100)
-        : 0
+      totalAnswered > 0 ? Math.round((finalCorrect / totalAnswered) * 100) : 0
 
     enqueueMutation(async () => {
       try {

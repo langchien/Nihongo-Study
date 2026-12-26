@@ -21,12 +21,11 @@ export const metadata: Metadata = {
 
 const sampleLessonJson = JSON.stringify(importContract, null, 2)
 
-function resolveInitialTab(rawTab: string | string[] | undefined): ImportExportTab {
+function resolveInitialTab(
+  rawTab: string | string[] | undefined
+): ImportExportTab {
   const value = Array.isArray(rawTab) ? rawTab[0] : rawTab
-  if (
-    value &&
-    (IMPORT_EXPORT_TABS as readonly string[]).includes(value)
-  ) {
+  if (value && (IMPORT_EXPORT_TABS as readonly string[]).includes(value)) {
     return value as ImportExportTab
   }
   return "kanji-lesson"

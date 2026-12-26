@@ -394,8 +394,9 @@ export const getMistakeCards = cache(
     })
 
     const mapped = mistakeItems
-      .filter((item): item is typeof item & { card: NonNullable<typeof item.card> } =>
-        Boolean(item.card)
+      .filter(
+        (item): item is typeof item & { card: NonNullable<typeof item.card> } =>
+          Boolean(item.card)
       )
       .map((item) => {
         const card = item.card

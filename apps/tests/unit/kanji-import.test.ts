@@ -900,9 +900,9 @@ describe("validateQuizSetImport", () => {
     const res = validateQuizSetImport(bad)
     expect(res.ok).toBe(false)
     expect(res.errors.some((e) => e.path === "title")).toBe(true)
-    expect(
-      res.errors.some((e) => e.path === "questions[0].target_kanji")
-    ).toBe(true)
+    expect(res.errors.some((e) => e.path === "questions[0].target_kanji")).toBe(
+      true
+    )
     expect(
       res.errors.some((e) => e.path === "questions[0].options[1].isCorrect")
     ).toBe(true)

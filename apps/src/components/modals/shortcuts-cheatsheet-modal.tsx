@@ -78,7 +78,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     items: [
       { keyLabel: "A", description: "Phát âm tiếng Nhật (Text-to-Speech)" },
       { keyLabel: "S", description: "Bật / tắt xáo trộn ngẫu nhiên (Shuffle)" },
-      { keyLabel: "R", description: "Đảo mặt thuật ngữ / định nghĩa (Reverse)" },
+      {
+        keyLabel: "R",
+        description: "Đảo mặt thuật ngữ / định nghĩa (Reverse)",
+      },
     ],
   },
 ]

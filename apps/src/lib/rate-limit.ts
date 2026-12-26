@@ -81,7 +81,9 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
         allowed,
         remaining: Math.max(0, limit - count),
         resetAtMs,
-        retryAfterSeconds: allowed ? 0 : Math.max(1, Math.ceil(windowMs / 1000)),
+        retryAfterSeconds: allowed
+          ? 0
+          : Math.max(1, Math.ceil(windowMs / 1000)),
       }
     },
   }

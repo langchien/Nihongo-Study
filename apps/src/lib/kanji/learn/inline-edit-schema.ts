@@ -5,17 +5,10 @@ const SIMILAR_SPLIT_REGEX = /[\s,，、;；]+/
 const KANA_FORBIDDEN_LABEL = "âm đọc tiếng Nhật (Kana)"
 
 export type KanjiInlineEditField =
-  | "kanjiId"
-  | "hanViet"
-  | "meaningVi"
-  | "mnemonic"
-  | "similarKanjisInput"
+  "kanjiId" | "hanViet" | "meaningVi" | "mnemonic" | "similarKanjisInput"
 
 export type CompoundInlineEditField =
-  | "compoundId"
-  | "hanViet"
-  | "meaningVi"
-  | "note"
+  "compoundId" | "hanViet" | "meaningVi" | "note"
 
 export interface KanjiInlineEditInput {
   kanjiId: string

@@ -209,7 +209,12 @@ describe("resolvePrintGroup", () => {
 
 describe("parseKanjiVgSvgMarkup", () => {
   it("parses real KanjiVG SVG 04e00.svg (1 stroke)", () => {
-    const svgPath = path.resolve(process.cwd(), "public", "kanjivg", "04e00.svg")
+    const svgPath = path.resolve(
+      process.cwd(),
+      "public",
+      "kanjivg",
+      "04e00.svg"
+    )
     const raw = readFileSync(svgPath, "utf8")
     const parsed = parseKanjiVgSvgMarkup(raw)
 
@@ -223,7 +228,12 @@ describe("parseKanjiVgSvgMarkup", () => {
   })
 
   it("parses real KanjiVG SVG 096fb.svg with nested <g> stroke groups (13 strokes)", () => {
-    const svgPath = path.resolve(process.cwd(), "public", "kanjivg", "096fb.svg")
+    const svgPath = path.resolve(
+      process.cwd(),
+      "public",
+      "kanjivg",
+      "096fb.svg"
+    )
     const raw = readFileSync(svgPath, "utf8")
     const parsed = parseKanjiVgSvgMarkup(raw)
 

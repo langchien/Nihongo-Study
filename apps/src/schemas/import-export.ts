@@ -45,9 +45,7 @@ export const ImportJSONSchema = z
     targetLanguage: z.string().default("vi"),
     folderId: z.string().optional().nullable(),
     tags: z.array(z.string()).optional().default([]),
-    cards: z
-      .array(ImportCardItemSchema)
-      .min(1, "Bộ thẻ phải có ít nhất 1 thẻ"),
+    cards: z.array(ImportCardItemSchema).min(1, "Bộ thẻ phải có ít nhất 1 thẻ"),
   })
   .refine((d) => Boolean(d.setName || d.name), {
     message: "Tên bộ thẻ không được để trống",

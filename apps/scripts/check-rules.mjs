@@ -23,6 +23,7 @@ const KANJI_STRICT_PREFIXES = [
 ]
 
 const MAX_TSX_LINES = 400
+const MAX_TS_LINES = 500
 
 // Ngoại lệ cho Rule 4: chỉ cho phép dark:rotate-*/dark:scale-* trong theme toggle
 const DARK_TRANSFORM_EXCEPTION_FILES = new Set([
@@ -179,6 +180,7 @@ function checkFile(relPath, content) {
   const errors = []
   const warnings = []
   const isTsx = relPath.endsWith(".tsx")
+  const isTs = relPath.endsWith(".ts")
   const isKanjiNoKana = KANJI_NO_KANA_PREFIXES.some((prefix) =>
     relPath.startsWith(prefix)
   )
@@ -187,13 +189,21 @@ function checkFile(relPath, content) {
   )
   const lines = stripCommentsByLine(content)
 
-  // Rule 7 (WARN): File component .tsx trong phân hệ Kanji vượt quá 400 dòng
-  if (isKanjiStrict && isTsx && lines.length > MAX_TSX_LINES) {
+  // Rule 7 (WARN - toàn dự án): Cảnh báo file .tsx > 400 dòng hoặc .ts > 500 dòng
+  if (isTsx && lines.length > MAX_TSX_LINES) {
     warnings.push({
       file: relPath,
       line: lines.length,
       rule: "R7-max-component-lines",
       message: `File component .tsx có ${lines.length} dòng (vượt ngưỡng ${MAX_TSX_LINES} dòng).`,
+      snippet: `total lines: ${lines.length}`,
+    })
+  } else if (isTs && lines.length > MAX_TS_LINES) {
+    warnings.push({
+      file: relPath,
+      line: lines.length,
+      rule: "R7-max-module-lines",
+      message: `File module .ts có ${lines.length} dòng (vượt ngưỡng ${MAX_TS_LINES} dòng).`,
       snippet: `total lines: ${lines.length}`,
     })
   }

@@ -191,7 +191,9 @@ describe("P5-02: Import/Export Bộ Thẻ Từ Vựng", () => {
         "Đề thi Tiếng Nhật: Bài 1 / 私?",
         "json"
       )
-      expect(header).toMatch(/^attachment; filename="[a-zA-Z0-9._-]+\.json"; filename\*=UTF-8''/)
+      expect(header).toMatch(
+        /^attachment; filename="[a-zA-Z0-9._-]+\.json"; filename\*=UTF-8''/
+      )
       expect(header).toContain(
         `filename*=UTF-8''${encodeURIComponent("Đề thi Tiếng Nhật_ Bài 1 _ 私_.json")}`
       )
@@ -206,7 +208,10 @@ describe("P5-02: Import/Export Bộ Thẻ Từ Vựng", () => {
           findUnique: vi.fn(async ({ where }) => ({ id: where.id })),
         },
         studySet: {
-          create: vi.fn(async ({ data }) => ({ id: "set_new", name: data.name })),
+          create: vi.fn(async ({ data }) => ({
+            id: "set_new",
+            name: data.name,
+          })),
         },
         tag: {
           upsert: vi.fn(async () => ({ id: `tag_${++tagSeq}` })),

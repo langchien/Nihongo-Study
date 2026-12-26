@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
-import {
-  actionFailure,
-  actionSuccess,
-  zodFailure,
-} from "@/lib/action-result"
+import { actionFailure, actionSuccess, zodFailure } from "@/lib/action-result"
 import { computeLessonOrderIndex } from "@/lib/import/lesson-order"
 import {
   filterQuizScope,
@@ -26,9 +22,7 @@ describe("action-result helpers", () => {
   it("tạo đúng ActionResult cho thành công, thất bại và lỗi Zod", () => {
     expect(actionSuccess({ id: "1" })).toEqual({ ok: true, data: { id: "1" } })
     expect(actionFailure("Lỗi mạng")).toEqual({ ok: false, error: "Lỗi mạng" })
-    expect(
-      actionFailure("Lỗi field", { name: ["Bắt buộc"] })
-    ).toEqual({
+    expect(actionFailure("Lỗi field", { name: ["Bắt buộc"] })).toEqual({
       ok: false,
       error: "Lỗi field",
       fieldErrors: { name: ["Bắt buộc"] },
@@ -117,9 +111,9 @@ describe("mistakes/helpers", () => {
     expect(normalizeVietnameseText("  ĐIỆN — Đường phố  ")).toBe(
       "dien — duong pho"
     )
-    expect(
-      matchesNormalizedSearch(["電", "ĐIỆN", "Tàu điện"], "dien")
-    ).toBe(true)
+    expect(matchesNormalizedSearch(["電", "ĐIỆN", "Tàu điện"], "dien")).toBe(
+      true
+    )
     expect(
       matchesNormalizedSearch(["電", "ĐIỆN", "Tàu điện"], "tau dien")
     ).toBe(true)

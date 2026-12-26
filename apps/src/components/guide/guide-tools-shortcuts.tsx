@@ -40,7 +40,10 @@ const SHORTCUT_SECTIONS = [
       },
       { action: "Hoàn tác lần chấm gần nhất (Undo)", keys: ["Z"] },
       { action: "Chuyển thẻ trước / thẻ kế tiếp", keys: ["←", "→"] },
-      { action: "Đảo mặt thẻ (Reverse) · Xáo trộn (Shuffle)", keys: ["R", "S"] },
+      {
+        action: "Đảo mặt thẻ (Reverse) · Xáo trộn (Shuffle)",
+        keys: ["R", "S"],
+      },
       { action: "Phát âm tiếng Nhật TTS (mảng Từ vựng)", keys: ["A"] },
     ],
   },
@@ -49,7 +52,10 @@ const SHORTCUT_SECTIONS = [
     items: [
       { action: "Xác nhận đáp án / Câu kế tiếp", keys: ["Enter"] },
       { action: "Hiển thị gợi ý (Hint · không trừ điểm)", keys: ["H"] },
-      { action: "Chọn nhanh phương án trắc nghiệm", keys: ["1", "2", "3", "4"] },
+      {
+        action: "Chọn nhanh phương án trắc nghiệm",
+        keys: ["1", "2", "3", "4"],
+      },
     ],
   },
 ] as const

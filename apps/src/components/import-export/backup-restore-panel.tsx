@@ -150,7 +150,9 @@ export function BackupRestorePanel({
       summary: result.summary,
       rawObject: JSON.parse(text),
     })
-    toast.success(`Đã nhận diện: ${result.formatLabel}. Kiểm tra thông số bên dưới.`)
+    toast.success(
+      `Đã nhận diện: ${result.formatLabel}. Kiểm tra thông số bên dưới.`
+    )
     return true
   }
 

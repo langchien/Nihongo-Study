@@ -65,7 +65,11 @@ export function ImportExportWorkspace({
   }, [refreshFolders, loadUserSets])
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full gap-4">
+    <Tabs
+      value={activeTab}
+      onValueChange={setActiveTab}
+      className="w-full gap-4"
+    >
       <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-6">
         <TabsTrigger
           value="kanji-lesson"

@@ -4,10 +4,7 @@ import * as React from "react"
 import { CalendarDays, Clock, Flame, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { HeatmapCell } from "@/lib/dal/stats"
-import {
-  formatDateKeyVi,
-  formatDurationFromSeconds,
-} from "./stats-formatters"
+import { formatDateKeyVi, formatDurationFromSeconds } from "./stats-formatters"
 
 function buildHeatmapYearOptions(): { val: string; label: string }[] {
   const currentYear = new Date().getFullYear()

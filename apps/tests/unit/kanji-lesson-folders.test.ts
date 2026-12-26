@@ -280,12 +280,7 @@ describe("kanji lesson folders tree", () => {
     expect(pathMap.get("f1")).toEqual(["N5"])
     expect(pathMap.get("f2")).toEqual(["N5", "Học kỳ 1"])
     expect(pathMap.get("f3")).toEqual(["N5", "Học kỳ 1", "Tuần 1"])
-    expect(pathMap.get("f4")).toEqual([
-      "N5",
-      "Học kỳ 1",
-      "Tuần 1",
-      "Buổi sáng",
-    ])
+    expect(pathMap.get("f4")).toEqual(["N5", "Học kỳ 1", "Tuần 1", "Buổi sáng"])
     expect(pathMap.get("f5")).toEqual(["N4"])
   })
 })

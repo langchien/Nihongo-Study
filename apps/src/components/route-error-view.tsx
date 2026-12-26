@@ -31,7 +31,11 @@ export function RouteErrorView({
       </Alert>
       <div className="flex items-center gap-2">
         <Button onClick={() => reset()}>Thử lại</Button>
-        <Button variant="outline" render={<Link href="/" />} nativeButton={false}>
+        <Button
+          variant="outline"
+          render={<Link href="/" />}
+          nativeButton={false}
+        >
           Về trang chủ
         </Button>
       </div>

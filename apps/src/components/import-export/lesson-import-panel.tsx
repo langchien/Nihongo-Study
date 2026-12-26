@@ -298,7 +298,7 @@ export function LessonImportPanel({
           </FieldGroup>
         </CardContent>
         <CardFooter className="flex flex-wrap justify-between gap-3 border-t">
-          <div className="text-xs text-muted-foreground">
+          <div className="text-muted-foreground text-xs">
             {rawJson.trim()
               ? `Độ dài hiện tại: ${rawJson.length.toLocaleString("vi-VN")} ký tự`
               : "Chưa có dữ liệu JSON."}

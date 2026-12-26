@@ -58,7 +58,8 @@ export function QuizQuestionView() {
 
   if (!currentQuestion) return null
 
-  const progressValue = ((currentIndex + (isReviewed ? 1 : 0)) / totalCount) * 100
+  const progressValue =
+    ((currentIndex + (isReviewed ? 1 : 0)) / totalCount) * 100
   const endlessCorrectCount = answers.filter((a) => a.isCorrect).length
 
   return (
@@ -123,7 +124,9 @@ export function QuizQuestionView() {
             <ProgressLabel>
               Câu {currentIndex + 1} / {totalCount}
             </ProgressLabel>
-            <ProgressValue>{() => `${Math.round(progressValue)}%`}</ProgressValue>
+            <ProgressValue>
+              {() => `${Math.round(progressValue)}%`}
+            </ProgressValue>
           </Progress>
         )}
 
@@ -139,7 +142,9 @@ export function QuizQuestionView() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <CollapsibleTrigger
-                    render={<Button type="button" variant="outline" size="sm" />}
+                    render={
+                      <Button type="button" variant="outline" size="sm" />
+                    }
                   >
                     <LightbulbIcon data-icon="inline-start" />
                     {hintOpen ? "Ẩn gợi ý" : "Xem gợi ý"}
@@ -227,7 +232,9 @@ export function QuizQuestionView() {
                       {isOtherRemaining && (
                         <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
                           <span>
-                            {isRationaleVisible ? "Ẩn giải thích" : "Giải thích"}
+                            {isRationaleVisible
+                              ? "Ẩn giải thích"
+                              : "Giải thích"}
                           </span>
                           {isRationaleVisible ? (
                             <ChevronUpIcon />

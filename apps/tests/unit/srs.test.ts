@@ -144,7 +144,11 @@ describe("SM-2 Engine — computeNext, scheduleNext & deriveCardStatus", () => {
   it("deriveCardStatus phân loại chính xác New / Learning / Review / Mastered", () => {
     expect(deriveCardStatus(null)).toBe("New")
     expect(
-      deriveCardStatus({ repetitions: 0, intervalDays: 0, lastReviewedAt: null })
+      deriveCardStatus({
+        repetitions: 0,
+        intervalDays: 0,
+        lastReviewedAt: null,
+      })
     ).toBe("New")
     expect(
       deriveCardStatus({
@@ -321,13 +325,19 @@ describe("Streak & Timezone (Asia/Ho_Chi_Minh)", () => {
 
     // Chưa học hoặc streak = 0 hoặc ngày sai định dạng
     expect(
-      effectiveCurrentStreak({ currentStreak: 0, lastStudyDate: "2026-05-10" }, NOW)
+      effectiveCurrentStreak(
+        { currentStreak: 0, lastStudyDate: "2026-05-10" },
+        NOW
+      )
     ).toBe(0)
     expect(
       effectiveCurrentStreak({ currentStreak: 3, lastStudyDate: null }, NOW)
     ).toBe(0)
     expect(
-      effectiveCurrentStreak({ currentStreak: 3, lastStudyDate: "invalid" }, NOW)
+      effectiveCurrentStreak(
+        { currentStreak: 3, lastStudyDate: "invalid" },
+        NOW
+      )
     ).toBe(0)
   })
 })
@@ -390,7 +400,9 @@ function createInMemorySrsDb() {
     ["card_1", { id: "card_1", studySetId: "set_1" }],
     ["card_2", { id: "card_2", studySetId: "set_1" }],
   ])
-  const kanjis = new Map<string, { id: string }>([["kanji_1", { id: "kanji_1" }]])
+  const kanjis = new Map<string, { id: string }>([
+    ["kanji_1", { id: "kanji_1" }],
+  ])
   const compounds = new Map<string, { id: string }>([
     ["compound_1", { id: "compound_1" }],
   ])
@@ -441,9 +453,11 @@ function createInMemorySrsDb() {
       }),
     },
     srsProgress: {
-      findUnique: vi.fn(async ({ where }: { where: Record<string, string> }) => {
-        return srsRows.get(whereToKey(where)) ?? null
-      }),
+      findUnique: vi.fn(
+        async ({ where }: { where: Record<string, string> }) => {
+          return srsRows.get(whereToKey(where)) ?? null
+        }
+      ),
       upsert: vi.fn(
         async ({
           where,
@@ -472,16 +486,20 @@ function createInMemorySrsDb() {
           return created
         }
       ),
-      deleteMany: vi.fn(async ({ where }: { where: Record<string, string> }) => {
-        const key = whereToKey(where)
-        const existed = srsRows.delete(key)
-        return { count: existed ? 1 : 0 }
-      }),
+      deleteMany: vi.fn(
+        async ({ where }: { where: Record<string, string> }) => {
+          const key = whereToKey(where)
+          const existed = srsRows.delete(key)
+          return { count: existed ? 1 : 0 }
+        }
+      ),
     },
     mistakeBank: {
-      findUnique: vi.fn(async ({ where }: { where: Record<string, string> }) => {
-        return mistakeRows.get(whereToKey(where)) ?? null
-      }),
+      findUnique: vi.fn(
+        async ({ where }: { where: Record<string, string> }) => {
+          return mistakeRows.get(whereToKey(where)) ?? null
+        }
+      ),
       upsert: vi.fn(
         async ({
           where,
@@ -500,8 +518,7 @@ function createInMemorySrsDb() {
               itemType:
                 (update.itemType as LearningItemType) ?? existing.itemType,
               wrongCount: applyInc(existing.wrongCount, update.wrongCount),
-              lastWrongAt:
-                (update.lastWrongAt as Date) ?? existing.lastWrongAt,
+              lastWrongAt: (update.lastWrongAt as Date) ?? existing.lastWrongAt,
               status: (update.status as MistakeStatus) ?? existing.status,
             }
             mistakeRows.set(key, next)
@@ -518,11 +535,13 @@ function createInMemorySrsDb() {
           return created
         }
       ),
-      deleteMany: vi.fn(async ({ where }: { where: Record<string, string> }) => {
-        const key = whereToKey(where)
-        const existed = mistakeRows.delete(key)
-        return { count: existed ? 1 : 0 }
-      }),
+      deleteMany: vi.fn(
+        async ({ where }: { where: Record<string, string> }) => {
+          const key = whereToKey(where)
+          const existed = mistakeRows.delete(key)
+          return { count: existed ? 1 : 0 }
+        }
+      ),
     },
     dailyStats: {
       findUnique: vi.fn(async ({ where }: { where: { date: string } }) => {
@@ -542,16 +561,31 @@ function createInMemorySrsDb() {
           if (existing) {
             const next: MockDailyStatsRow = {
               ...existing,
-              cardsStudied: applyInc(existing.cardsStudied, update.cardsStudied),
-              vocabStudied: applyInc(existing.vocabStudied, update.vocabStudied),
-              kanjiStudied: applyInc(existing.kanjiStudied, update.kanjiStudied),
-              cardsCorrect: applyInc(existing.cardsCorrect, update.cardsCorrect),
+              cardsStudied: applyInc(
+                existing.cardsStudied,
+                update.cardsStudied
+              ),
+              vocabStudied: applyInc(
+                existing.vocabStudied,
+                update.vocabStudied
+              ),
+              kanjiStudied: applyInc(
+                existing.kanjiStudied,
+                update.kanjiStudied
+              ),
+              cardsCorrect: applyInc(
+                existing.cardsCorrect,
+                update.cardsCorrect
+              ),
               cardsIncorrect: applyInc(
                 existing.cardsIncorrect,
                 update.cardsIncorrect
               ),
               timeSpent: applyInc(existing.timeSpent, update.timeSpent),
-              newCardsSeen: applyInc(existing.newCardsSeen, update.newCardsSeen),
+              newCardsSeen: applyInc(
+                existing.newCardsSeen,
+                update.newCardsSeen
+              ),
               reviewCards: applyInc(existing.reviewCards, update.reviewCards),
               streak:
                 typeof update.streak === "number"
@@ -636,8 +670,9 @@ function createInMemorySrsDb() {
   }
 
   const db = {
-    $transaction: vi.fn(async <T>(cb: (client: SrsTransactionClient) => Promise<T>) =>
-      cb(tx as unknown as SrsTransactionClient)
+    $transaction: vi.fn(
+      async <T>(cb: (client: SrsTransactionClient) => Promise<T>) =>
+        cb(tx as unknown as SrsTransactionClient)
     ),
   } as unknown as PrismaClient
 
@@ -688,7 +723,12 @@ describe("SRS Service — recordSrsReviewTx & undoSrsReviewTx (4-table atomic sy
     const { db, state } = createInMemorySrsDb()
 
     const result = await recordSrsReview(
-      { itemType: "CARD", itemId: "card_1", grade: "GOOD", timeSpentSeconds: 12 },
+      {
+        itemType: "CARD",
+        itemId: "card_1",
+        grade: "GOOD",
+        timeSpentSeconds: 12,
+      },
       db,
       NOW
     )
@@ -742,7 +782,12 @@ describe("SRS Service — recordSrsReviewTx & undoSrsReviewTx (4-table atomic sy
     // 1. Chấm KANJI AGAIN -> tạo mới MistakeBank
     const kanjiRes = await recordSrsReviewTx(
       tx,
-      { itemType: "KANJI", itemId: "kanji_1", grade: "AGAIN", timeSpentSeconds: 5 },
+      {
+        itemType: "KANJI",
+        itemId: "kanji_1",
+        grade: "AGAIN",
+        timeSpentSeconds: 5,
+      },
       NOW
     )
     expect(kanjiRes.snapshot.recordedMistake).toBe(true)
@@ -826,7 +871,12 @@ describe("SRS Service — recordSrsReviewTx & undoSrsReviewTx (4-table atomic sy
     })
 
     const review = await recordSrsReview(
-      { itemType: "CARD", itemId: "card_1", grade: "EASY", timeSpentSeconds: 9 },
+      {
+        itemType: "CARD",
+        itemId: "card_1",
+        grade: "EASY",
+        timeSpentSeconds: 9,
+      },
       db,
       NOW
     )
@@ -856,14 +906,24 @@ describe("SRS Service — recordSrsReviewTx & undoSrsReviewTx (4-table atomic sy
     // Lượt 1: chấm GOOD cho card_1 (tạo ngày mới, streak 0 -> 1)
     await recordSrsReviewTx(
       tx,
-      { itemType: "CARD", itemId: "card_1", grade: "GOOD", timeSpentSeconds: 10 },
+      {
+        itemType: "CARD",
+        itemId: "card_1",
+        grade: "GOOD",
+        timeSpentSeconds: 10,
+      },
       NOW
     )
 
     // Lượt 2: chấm GOOD cho kanji_1
     const kanjiGood = await recordSrsReviewTx(
       tx,
-      { itemType: "KANJI", itemId: "kanji_1", grade: "GOOD", timeSpentSeconds: 6 },
+      {
+        itemType: "KANJI",
+        itemId: "kanji_1",
+        grade: "GOOD",
+        timeSpentSeconds: 6,
+      },
       NOW
     )
     const srsBeforeAgain = { ...kanjiGood.state }

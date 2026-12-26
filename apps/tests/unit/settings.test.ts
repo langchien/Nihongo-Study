@@ -25,7 +25,10 @@ import {
 describe("ActionResult & zodFailure (action-result.ts)", () => {
   it("Tạo phản hồi actionSuccess / actionFailure chuẩn", () => {
     expect(actionSuccess({ id: "1" })).toEqual({ ok: true, data: { id: "1" } })
-    expect(actionFailure("Lỗi chung")).toEqual({ ok: false, error: "Lỗi chung" })
+    expect(actionFailure("Lỗi chung")).toEqual({
+      ok: false,
+      error: "Lỗi chung",
+    })
     expect(actionFailure("Lỗi trường", { name: ["Bắt buộc"] })).toEqual({
       ok: false,
       error: "Lỗi trường",
@@ -70,15 +73,15 @@ describe("AppSettings Schemas & Normalization (schemas/settings.ts)", () => {
     ).toBe(true)
 
     // Vượt biên hoặc không hợp lệ
-    expect(UpdateDailyGoalSchema.safeParse({ dailyCardTarget: 0 }).success).toBe(
-      false
-    )
+    expect(
+      UpdateDailyGoalSchema.safeParse({ dailyCardTarget: 0 }).success
+    ).toBe(false)
     expect(
       UpdateDailyGoalSchema.safeParse({ dailyCardTarget: 501 }).success
     ).toBe(false)
-    expect(UpdateDailyGoalSchema.safeParse({ dailyTimeTarget: 0 }).success).toBe(
-      false
-    )
+    expect(
+      UpdateDailyGoalSchema.safeParse({ dailyTimeTarget: 0 }).success
+    ).toBe(false)
     expect(
       UpdateDailyGoalSchema.safeParse({ dailyTimeTarget: 721 }).success
     ).toBe(false)

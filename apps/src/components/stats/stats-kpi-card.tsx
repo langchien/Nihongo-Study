@@ -76,7 +76,9 @@ export function StatsKpiCard({
         {icon}
       </div>
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className={`text-2xl font-black tracking-tight ${valueClassName}`}>
+        <span
+          className={`text-2xl font-black tracking-tight ${valueClassName}`}
+        >
           {value}
         </span>
         {unit && (

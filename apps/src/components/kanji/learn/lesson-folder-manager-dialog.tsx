@@ -71,7 +71,8 @@ export function LessonFolderManagerDialog({
 }: LessonFolderManagerDialogProps) {
   const router = useRouter()
   const [newFolderName, setNewFolderName] = React.useState("")
-  const [newParentValue, setNewParentValue] = React.useState(ROOT_FOLDER_SENTINEL)
+  const [newParentValue, setNewParentValue] =
+    React.useState(ROOT_FOLDER_SENTINEL)
   const [isBusy, setIsBusy] = React.useState(false)
   const [deleteTarget, setDeleteTarget] =
     React.useState<LessonFolderNode<LearnLessonGroup> | null>(null)
@@ -86,10 +87,15 @@ export function LessonFolderManagerDialog({
     [lessonFolders, lessons]
   )
 
-  const flattenedFolders = React.useMemo(() => flattenFolderOptions(tree.roots), [tree.roots])
+  const flattenedFolders = React.useMemo(
+    () => flattenFolderOptions(tree.roots),
+    [tree.roots]
+  )
 
   const createParentItems = React.useMemo<SelectOptionItem[]>(() => {
-    const items: SelectOptionItem[] = [{ value: ROOT_FOLDER_SENTINEL, label: "Thư mục gốc" }]
+    const items: SelectOptionItem[] = [
+      { value: ROOT_FOLDER_SENTINEL, label: "Thư mục gốc" },
+    ]
     for (const opt of flattenedFolders) {
       if (opt.depth < MAX_LESSON_FOLDER_DEPTH) {
         items.push({ value: opt.id, label: opt.pathLabel })
@@ -101,7 +107,10 @@ export function LessonFolderManagerDialog({
   const lessonTargetItems = React.useMemo<SelectOptionItem[]>(
     () => [
       { value: ROOT_FOLDER_SENTINEL, label: "Cấp gốc (Chưa phân loại)" },
-      ...flattenedFolders.map((opt) => ({ value: opt.id, label: opt.pathLabel })),
+      ...flattenedFolders.map((opt) => ({
+        value: opt.id,
+        label: opt.pathLabel,
+      })),
     ],
     [flattenedFolders]
   )
@@ -115,7 +124,9 @@ export function LessonFolderManagerDialog({
     [tree.rootLessons]
   )
 
-  const effectiveNewParentValue = createParentItems.some((item) => item.value === newParentValue)
+  const effectiveNewParentValue = createParentItems.some(
+    (item) => item.value === newParentValue
+  )
     ? newParentValue
     : ROOT_FOLDER_SENTINEL
 
@@ -143,7 +154,9 @@ export function LessonFolderManagerDialog({
     }
   }
 
-  const handleCreateFolder = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleCreateFolder = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault()
     const trimmed = newFolderName.trim()
     if (!trimmed || isBusy) return
@@ -152,7 +165,9 @@ export function LessonFolderManagerDialog({
       return
     }
     const parentId =
-      effectiveNewParentValue === ROOT_FOLDER_SENTINEL ? null : effectiveNewParentValue
+      effectiveNewParentValue === ROOT_FOLDER_SENTINEL
+        ? null
+        : effectiveNewParentValue
     await runAction(
       () => createLessonFolderAction({ name: trimmed, parentId }),
       "Không thể tạo thư mục.",
@@ -187,7 +202,10 @@ export function LessonFolderManagerDialog({
       }
     )
 
-  const handleRenameFolder = (folderId: string, nextName: string): Promise<boolean> => {
+  const handleRenameFolder = (
+    folderId: string,
+    nextName: string
+  ): Promise<boolean> => {
     if (nextName.includes("/")) {
       toast.error('Tên thư mục không được chứa ký tự "/".')
       return Promise.resolve(false)
@@ -244,8 +262,8 @@ export function LessonFolderManagerDialog({
               Quản lý thư mục bài học
             </DialogTitle>
             <DialogDescription>
-              Sắp xếp bài học theo cây tối đa {MAX_LESSON_FOLDER_DEPTH} cấp. Xóa thư mục không làm
-              mất bài học hay chữ Hán.
+              Sắp xếp bài học theo cây tối đa {MAX_LESSON_FOLDER_DEPTH} cấp. Xóa
+              thư mục không làm mất bài học hay chữ Hán.
             </DialogDescription>
           </DialogHeader>
 
@@ -271,10 +289,17 @@ export function LessonFolderManagerDialog({
                   if (typeof value === "string") setNewParentValue(value)
                 }}
               >
-                <SelectTrigger className="w-44 shrink-0" aria-label="Chọn thư mục cha">
+                <SelectTrigger
+                  className="w-44 shrink-0"
+                  aria-label="Chọn thư mục cha"
+                >
                   <SelectValue placeholder="Thư mục gốc" />
                 </SelectTrigger>
-                <SelectContent align="end" alignItemWithTrigger={false} className="min-w-52">
+                <SelectContent
+                  align="end"
+                  alignItemWithTrigger={false}
+                  className="min-w-52"
+                >
                   {createParentItems.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
@@ -282,7 +307,10 @@ export function LessonFolderManagerDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <Button type="submit" disabled={isBusy || newFolderName.trim().length === 0}>
+              <Button
+                type="submit"
+                disabled={isBusy || newFolderName.trim().length === 0}
+              >
                 {isBusy ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
@@ -368,7 +396,9 @@ export function LessonFolderManagerDialog({
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>Đóng</DialogClose>
+            <DialogClose render={<Button type="button" variant="outline" />}>
+              Đóng
+            </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

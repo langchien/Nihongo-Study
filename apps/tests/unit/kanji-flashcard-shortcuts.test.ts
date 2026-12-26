@@ -6,9 +6,7 @@ import {
   type UseFlashcardShortcutsOptions,
 } from "@/components/kanji/flashcards/player/use-flashcard-shortcuts"
 
-function createHarness(
-  overrides: Partial<UseFlashcardShortcutsOptions> = {}
-) {
+function createHarness(overrides: Partial<UseFlashcardShortcutsOptions> = {}) {
   const calls: string[] = []
   const options: UseFlashcardShortcutsOptions = {
     enabled: true,

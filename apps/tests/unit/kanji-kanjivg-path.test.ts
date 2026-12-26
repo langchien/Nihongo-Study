@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  getKanjiCodePointHex,
-  getKanjiSvgPath,
-} from "@/lib/kanji/kanjivg/path"
+import { getKanjiCodePointHex, getKanjiSvgPath } from "@/lib/kanji/kanjivg/path"
 
 describe("KanjiVG code point and SVG path helpers", () => {
   it("maps standard Kanji characters to 5-digit lowercase hex SVG paths", () => {

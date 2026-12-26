@@ -39,8 +39,8 @@ export function SettingsAppearanceTab({
       <CardHeader>
         <CardTitle className="text-lg">Giao diện &amp; Kiểu chữ</CardTitle>
         <CardDescription>
-          Tùy chỉnh chủ đề sáng/tối, cỡ chữ toàn cục và font hiển thị tiếng Nhật.
-          Mọi thay đổi có hiệu lực xem trước tức thì.
+          Tùy chỉnh chủ đề sáng/tối, cỡ chữ toàn cục và font hiển thị tiếng
+          Nhật. Mọi thay đổi có hiệu lực xem trước tức thì.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">

@@ -8,10 +8,7 @@ import {
   CommandItem,
   CommandShortcut,
 } from "@/components/ui/command"
-import type {
-  SearchFolderItem,
-  SearchLessonFolderItem,
-} from "@/lib/dal/search"
+import type { SearchFolderItem, SearchLessonFolderItem } from "@/lib/dal/search"
 
 interface CommandFoldersGroupProps {
   folders: SearchFolderItem[]

@@ -24,7 +24,9 @@ export function ValidationIssuesPanel({
       {errors.length > 0 && (
         <Alert variant="destructive">
           <OctagonXIcon />
-          <AlertTitle>Phát hiện {errors.length} lỗi đỏ (chặn import)</AlertTitle>
+          <AlertTitle>
+            Phát hiện {errors.length} lỗi đỏ (chặn import)
+          </AlertTitle>
           <AlertDescription>
             <ul className="mt-1 flex flex-col gap-1.5">
               {errors.map((issue, idx) => (

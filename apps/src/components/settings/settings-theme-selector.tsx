@@ -67,7 +67,7 @@ export function SettingsThemeSelector({
             className={cn(
               "h-auto flex-col items-center gap-1.5 rounded-xl p-4 text-center whitespace-normal transition-all",
               isSelected &&
-                "border-primary bg-primary/5 ring-primary/20 ring-2 hover:bg-primary/10"
+                "border-primary bg-primary/5 ring-primary/20 hover:bg-primary/10 ring-2"
             )}
           >
             <Icon className={cn("size-6", item.iconClassName)} />

@@ -169,9 +169,11 @@ export function SetCardsToolbar({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-foreground text-base font-bold">
-            Danh sách thẻ ({filteredCount === totalCards
+            Danh sách thẻ (
+            {filteredCount === totalCards
               ? totalCards
-              : `${filteredCount}/${totalCards}`})
+              : `${filteredCount}/${totalCards}`}
+            )
           </h2>
           {selectedCount > 0 && (
             <span className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 text-xs font-semibold">
@@ -181,7 +183,10 @@ export function SetCardsToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <SetCardsToolbarSearch value={searchQuery} onChange={onSearchChange} />
+          <SetCardsToolbarSearch
+            value={searchQuery}
+            onChange={onSearchChange}
+          />
 
           <SetCardsToolbarBulkActions
             selectedCount={selectedCount}

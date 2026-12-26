@@ -15,8 +15,8 @@ export function CommandEmptyState({ query }: CommandEmptyStateProps) {
         Không tìm thấy kết quả cho &ldquo;{query}&rdquo;
       </p>
       <p className="text-muted-foreground max-w-sm text-xs">
-        Thử tìm theo chữ Hán, âm Hán Việt không dấu (VD: dien, thuy), mã bài
-        học (N5-01), bộ thẻ hoặc từ vựng.
+        Thử tìm theo chữ Hán, âm Hán Việt không dấu (VD: dien, thuy), mã bài học
+        (N5-01), bộ thẻ hoặc từ vựng.
       </p>
     </div>
   )

@@ -44,8 +44,7 @@ export function parseQuizSearchParams(
   const rawSource = getSingleParam(params.source)
   const rawId = getSingleParam(params.id)
   const rawIds = getSingleParam(params.ids)
-  const parsedMistakeIds =
-    rawSource === "mistakes" ? splitCsv(rawIds) : []
+  const parsedMistakeIds = rawSource === "mistakes" ? splitCsv(rawIds) : []
   const parsedLessonIds =
     rawSource === "lessons"
       ? Array.from(new Set([...splitCsv(rawId), ...splitCsv(rawIds)]))

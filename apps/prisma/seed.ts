@@ -81,7 +81,9 @@ async function seedAppSettings() {
     },
     update: {},
   })
-  console.log(`✅ [AppSettings] Sẵn sàng cấu hình mặc định (id="${settings.id}").`)
+  console.log(
+    `✅ [AppSettings] Sẵn sàng cấu hình mặc định (id="${settings.id}").`
+  )
 }
 
 async function seedSampleVocabSets(limit = 2) {
@@ -176,8 +178,7 @@ async function seedSampleVocabSets(limit = 2) {
           data: {
             name: setData.name,
             description:
-              setData.description ??
-              "Bộ từ vựng mẫu Minna no Nihongo sơ cấp",
+              setData.description ?? "Bộ từ vựng mẫu Minna no Nihongo sơ cấp",
             sourceLanguage: setData.sourceLanguage ?? "ja",
             targetLanguage: setData.targetLanguage ?? "vi",
             folderId: n5Folder.id,
@@ -286,7 +287,9 @@ async function seedSampleKanjiLesson() {
 }
 
 async function main() {
-  console.log("🌱 [Seed] Bắt đầu khởi tạo dữ liệu Nihongo Study (Single-user)...")
+  console.log(
+    "🌱 [Seed] Bắt đầu khởi tạo dữ liệu Nihongo Study (Single-user)..."
+  )
 
   // 1. Luôn đảm bảo bản ghi singleton AppSettings tồn tại
   await seedAppSettings()

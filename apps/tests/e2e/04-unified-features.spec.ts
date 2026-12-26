@@ -32,11 +32,15 @@ test.describe("E2E 04: Phân hệ hợp nhất (/mistakes, /calendar, /stats, /g
     await expect(
       page.locator("h1").filter({ hasText: "Lịch ôn tập SRS" })
     ).toBeVisible()
-    await expect(page.getByRole("tab", { name: /Tất cả/i }).first()).toBeVisible()
+    await expect(
+      page.getByRole("tab", { name: /Tất cả/i }).first()
+    ).toBeVisible()
     await expect(
       page.getByRole("tab", { name: /Từ vựng/i }).first()
     ).toBeVisible()
-    await expect(page.getByRole("tab", { name: /Kanji/i }).first()).toBeVisible()
+    await expect(
+      page.getByRole("tab", { name: /Kanji/i }).first()
+    ).toBeVisible()
     await expect(
       page.getByText(/Ôn \d+ thẻ Từ vựng đến hạn/i).first()
     ).toBeVisible()
@@ -55,9 +59,15 @@ test.describe("E2E 04: Phân hệ hợp nhất (/mistakes, /calendar, /stats, /g
     await page.goto("/stats", { waitUntil: "load" })
     await assertNoRouteErrorView(page)
 
-    await expect(page.getByRole("tab", { name: /Tổng quan 365 ngày/i })).toBeVisible()
-    await expect(page.getByRole("tab", { name: /Phân tích chi tiết/i })).toBeVisible()
-    await expect(page.getByRole("tab", { name: /Lịch sử phiên học/i })).toBeVisible()
+    await expect(
+      page.getByRole("tab", { name: /Tổng quan 365 ngày/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("tab", { name: /Phân tích chi tiết/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("tab", { name: /Lịch sử phiên học/i })
+    ).toBeVisible()
 
     await page.getByRole("tab", { name: /Phân tích chi tiết/i }).click()
     await page.getByRole("tab", { name: /Lịch sử phiên học/i }).click()
@@ -123,9 +133,7 @@ test.describe("E2E 04: Phân hệ hợp nhất (/mistakes, /calendar, /stats, /g
       page.getByRole("button", { name: /Dịch Kanji sang tiếng Nhật/i })
     ).toBeVisible({ timeout: 10000 })
     await page.keyboard.press("Alt+j")
-    await expect(
-      page.getByText("Dịch Kanji → Tiếng Nhật")
-    ).toBeVisible({
+    await expect(page.getByText("Dịch Kanji → Tiếng Nhật")).toBeVisible({
       timeout: 5000,
     })
     await page.keyboard.press("Escape")
@@ -183,9 +191,9 @@ test.describe("E2E 04: Phân hệ hợp nhất (/mistakes, /calendar, /stats, /g
       buffer: Buffer.from(backupText, "utf8"),
     })
 
-    await expect(
-      page.getByText("Xem trước bản sao lưu hợp lệ")
-    ).toBeVisible({ timeout: 30000 })
+    await expect(page.getByText("Xem trước bản sao lưu hợp lệ")).toBeVisible({
+      timeout: 30000,
+    })
     await expect(page.getByText(/v3/i).first()).toBeVisible()
 
     assertNoRuntimeErrors(tracker, "/import-export & Backup v3 preview")

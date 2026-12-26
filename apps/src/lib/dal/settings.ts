@@ -1,5 +1,9 @@
 import { cache } from "react"
-import type { AppSettings, Prisma, PrismaClient } from "@/generated/prisma/client"
+import type {
+  AppSettings,
+  Prisma,
+  PrismaClient,
+} from "@/generated/prisma/client"
 import { Prisma as PrismaNamespace } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
 import {
@@ -84,7 +88,10 @@ export const getAppSettingsSafe = cache(
       const row = await getAppSettings()
       return normalizeAppSettings(row)
     } catch (error) {
-      console.error("[settings] Không đọc được AppSettings, dùng mặc định:", error)
+      console.error(
+        "[settings] Không đọc được AppSettings, dùng mặc định:",
+        error
+      )
       return DEFAULT_APP_SETTINGS
     }
   }

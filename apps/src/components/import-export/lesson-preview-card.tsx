@@ -101,8 +101,9 @@ export function LessonPreviewCard({
               Sẽ tự động tạo thư mục mới khi xác nhận Import
             </AlertTitle>
             <AlertDescription>
-              Đường dẫn đích: <strong>{preview.lesson.targetFolderLabel}</strong>{" "}
-              · Các cấp sẽ tạo mới:{" "}
+              Đường dẫn đích:{" "}
+              <strong>{preview.lesson.targetFolderLabel}</strong> · Các cấp sẽ
+              tạo mới:{" "}
               <strong>
                 {preview.lesson.targetFolderMissingSegments.join(" / ")}
               </strong>
@@ -141,7 +142,9 @@ export function LessonPreviewCard({
                   <TableCell>{k.primaryRadical}</TableCell>
                   <TableCell>{k.compoundCount}</TableCell>
                   <TableCell className="text-right">
-                    <Badge variant={k.status === "MỚI" ? "default" : "secondary"}>
+                    <Badge
+                      variant={k.status === "MỚI" ? "default" : "secondary"}
+                    >
                       {k.status}
                     </Badge>
                   </TableCell>
@@ -195,7 +198,7 @@ export function LessonPreviewCard({
         )}
       </CardContent>
       <CardFooter className="justify-between border-t">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-muted-foreground text-xs">
           Khi cập nhật: giữ nguyên trạng thái Đã học và Sổ từ sai; chỉ ghi đè
           văn bản và gộp thêm liên kết mới.
         </span>

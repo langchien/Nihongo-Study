@@ -24,7 +24,13 @@ export function StudySummaryActions({
   exitHref,
 }: StudySummaryActionsProps) {
   const backHref = exitHref || (setId ? `/sets/${setId}` : "/library")
-  const backLabel = setId ? "Về bộ thẻ" : exitHref === "/calendar" ? "Về lịch ôn tập" : exitHref === "/study/mistakes" ? "Về sổ lỗi sai" : "Quay lại"
+  const backLabel = setId
+    ? "Về bộ thẻ"
+    : exitHref === "/calendar"
+      ? "Về lịch ôn tập"
+      : exitHref === "/study/mistakes"
+        ? "Về sổ lỗi sai"
+        : "Quay lại"
 
   return (
     <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">

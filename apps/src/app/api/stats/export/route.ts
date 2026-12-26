@@ -32,7 +32,12 @@ export async function GET() {
       getModePerformance(),
       getTopVocabSets(5),
       getTopKanjiLessons(5),
-      getStudySessionsHistory({ page: 1, limit: 100, domain: "ALL", mode: "all" }),
+      getStudySessionsHistory({
+        page: 1,
+        limit: 100,
+        domain: "ALL",
+        mode: "all",
+      }),
     ])
 
     const exportPayload = {

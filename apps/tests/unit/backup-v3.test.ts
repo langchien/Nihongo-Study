@@ -40,7 +40,12 @@ function makeLearnKanjiV1(): LearnKanjiBackupV1 {
       },
     ],
     radicals: [
-      { symbol: "水", nameVi: "Thủy", meaningVi: "Nước", variantOfSymbol: null },
+      {
+        symbol: "水",
+        nameVi: "Thủy",
+        meaningVi: "Nước",
+        variantOfSymbol: null,
+      },
       {
         symbol: "氵",
         nameVi: "Thủy",
@@ -176,8 +181,20 @@ function makeNihoMemoBackup(): Record<string, unknown> {
       },
     },
     folders: [
-      { id: "f-root", name: "Minna", description: "Giáo trình", parentId: null, order: 0 },
-      { id: "f-n5", name: "N5", description: null, parentId: "f-root", order: 1 },
+      {
+        id: "f-root",
+        name: "Minna",
+        description: "Giáo trình",
+        parentId: null,
+        order: 0,
+      },
+      {
+        id: "f-n5",
+        name: "N5",
+        description: null,
+        parentId: "f-root",
+        order: 1,
+      },
     ],
     tags: [{ id: "t-1", name: "Giao tiếp", color: "#10B981" }],
     studySets: [
@@ -581,7 +598,11 @@ function createInMemoryUnifiedDb() {
       }) => {
         const existing = appSettings.get(where.id)
         if (!existing) throw new Error("appSettings not found")
-        const updated = { ...existing, ...data, updatedAt: data.updatedAt ?? now() }
+        const updated = {
+          ...existing,
+          ...data,
+          updatedAt: data.updatedAt ?? now(),
+        }
         appSettings.set(where.id, updated)
         return clone(updated)
       },
@@ -983,7 +1004,8 @@ function createInMemoryUnifiedDb() {
     kanjiRadical: {
       findMany: async ({ where }: { where?: { isPrimary?: boolean } } = {}) =>
         Array.from(kanjiRadicals.values()).filter(
-          (r) => where?.isPrimary === undefined || r.isPrimary === where.isPrimary
+          (r) =>
+            where?.isPrimary === undefined || r.isPrimary === where.isPrimary
         ),
       createMany: async ({
         data,
@@ -1063,7 +1085,9 @@ function createInMemoryUnifiedDb() {
           (k) => k.isLearned === where.isLearned
         ).length
       },
-      findMany: async ({ include }: { include?: Record<string, unknown> } = {}) =>
+      findMany: async ({
+        include,
+      }: { include?: Record<string, unknown> } = {}) =>
         Array.from(kanjis.values()).map((k) => {
           if (!include) return clone(k)
           return {
@@ -1122,7 +1146,9 @@ function createInMemoryUnifiedDb() {
     },
     compound: {
       count: async () => compounds.size,
-      findMany: async ({ include }: { include?: Record<string, unknown> } = {}) =>
+      findMany: async ({
+        include,
+      }: { include?: Record<string, unknown> } = {}) =>
         Array.from(compounds.values()).map((c) => {
           if (!include) return clone(c)
           return {
@@ -1186,7 +1212,9 @@ function createInMemoryUnifiedDb() {
     },
     quizSet: {
       count: async () => quizSets.size,
-      findMany: async ({ include }: { include?: Record<string, unknown> } = {}) =>
+      findMany: async ({
+        include,
+      }: { include?: Record<string, unknown> } = {}) =>
         Array.from(quizSets.values()).map((qs) => {
           const qsQuestions = Array.from(quizQuestions.values())
             .filter((q) => q.quizSetId === qs.id)
@@ -1194,7 +1222,9 @@ function createInMemoryUnifiedDb() {
             .map((q) => ({
               ...q,
               targetKanji: q.targetKanjiId
-                ? { character: kanjis.get(q.targetKanjiId as string)?.character }
+                ? {
+                    character: kanjis.get(q.targetKanjiId as string)?.character,
+                  }
                 : null,
               targetCompound: q.targetCompoundId
                 ? { word: compounds.get(q.targetCompoundId as string)?.word }
@@ -1230,7 +1260,11 @@ function createInMemoryUnifiedDb() {
     },
     quizQuestion: {
       count: async () => quizQuestions.size,
-      createMany: async ({ data }: { data: Array<Record<string, unknown>> }) => {
+      createMany: async ({
+        data,
+      }: {
+        data: Array<Record<string, unknown>>
+      }) => {
         for (const item of data) {
           const row = { id: nextId("qq"), ...item }
           quizQuestions.set(row.id as string, row)
@@ -1259,7 +1293,7 @@ function createInMemoryUnifiedDb() {
       findMany: async () =>
         Array.from(srsProgress.values()).map((r) => ({
           ...r,
-          card: r.cardId ? cards.get(r.cardId as string) ?? null : null,
+          card: r.cardId ? (cards.get(r.cardId as string) ?? null) : null,
           kanji: r.kanjiId
             ? { character: kanjis.get(r.kanjiId as string)?.character }
             : null,
@@ -1314,7 +1348,7 @@ function createInMemoryUnifiedDb() {
       findMany: async () =>
         Array.from(mistakeBank.values()).map((r) => ({
           ...r,
-          card: r.cardId ? cards.get(r.cardId as string) ?? null : null,
+          card: r.cardId ? (cards.get(r.cardId as string) ?? null) : null,
           kanji: r.kanjiId
             ? { character: kanjis.get(r.kanjiId as string)?.character }
             : null,
@@ -1457,12 +1491,18 @@ describe("Backup & Restore v3 (22 bảng, 3 định dạng tương thích ngư�
     const res = parseBackupJson(JSON.stringify(badV3))
     expect(res.ok).toBe(false)
     if (!res.ok) {
-      expect(res.errors.some((e) => e.path === "srsProgress[0].ease")).toBe(true)
-      expect(res.errors.some((e) => e.path === "srsProgress[1].cardRef")).toBe(true)
+      expect(res.errors.some((e) => e.path === "srsProgress[0].ease")).toBe(
+        true
+      )
+      expect(res.errors.some((e) => e.path === "srsProgress[1].cardRef")).toBe(
+        true
+      )
       expect(
         res.errors.some((e) => e.path === "quizSets[0].questions[0].options")
       ).toBe(true)
-      expect(res.errors.some((e) => e.path === "lessonFolders[0].path")).toBe(true)
+      expect(res.errors.some((e) => e.path === "lessonFolders[0].path")).toBe(
+        true
+      )
     }
 
     expect(
@@ -1500,7 +1540,9 @@ describe("Backup & Restore v3 (22 bảng, 3 định dạng tương thích ngư�
     expect(idx("compoundKanji")).toBeLessThan(idx("compound"))
     expect(idx("radical.updateMany(null)")).toBeLessThan(idx("radical"))
     expect(idx("lesson")).toBeLessThan(idx("lessonFolder"))
-    expect(idx("lessonFolder.updateMany(null)")).toBeLessThan(idx("lessonFolder"))
+    expect(idx("lessonFolder.updateMany(null)")).toBeLessThan(
+      idx("lessonFolder")
+    )
 
     // Export lại và so sánh toàn bộ payload
     const exported = await exportFullBackupFromDb(mock.db, new Date(TS_NEW))
@@ -1596,7 +1638,11 @@ describe("Backup & Restore v3 (22 bảng, 3 định dạng tương thích ngư�
     expect(nmParsed.ok).toBe(true)
     if (!nmParsed.ok) return
 
-    const firstRes = await runRestoreBackupTx(mock.tx, nmParsed.document, "merge")
+    const firstRes = await runRestoreBackupTx(
+      mock.tx,
+      nmParsed.document,
+      "merge"
+    )
     expect(firstRes.folders).toBe(2)
     expect(firstRes.studySetsCreated).toBe(1)
     expect(firstRes.cardsCreated).toBe(1)

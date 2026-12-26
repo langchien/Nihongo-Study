@@ -1,10 +1,6 @@
 "use server"
 
-import {
-  actionFailure,
-  actionSuccess,
-  zodFailure,
-} from "@/lib/action-result"
+import { actionFailure, actionSuccess, zodFailure } from "@/lib/action-result"
 import { getFlashcardDeck } from "@/lib/kanji/flashcards/queries"
 import type {
   FlashcardDeckMode,
@@ -15,10 +11,7 @@ import type {
   SrsReviewSnapshot,
   UndoFlashcardGradeResult,
 } from "@/lib/kanji/flashcards/types"
-import {
-  gradeKanjiFlashcardSchema,
-  loadDeckSchema,
-} from "@/lib/kanji/schemas"
+import { gradeKanjiFlashcardSchema, loadDeckSchema } from "@/lib/kanji/schemas"
 import type { ScopeFilterParams } from "@/lib/kanji/scope"
 import { revalidateAfterSrsMutation } from "@/lib/revalidate"
 import { recordSrsReview, undoSrsReview } from "@/lib/srs/service"
@@ -38,9 +31,7 @@ export async function loadFlashcardDeck(input: {
   const parsed = loadDeckSchema.safeParse({
     ...input,
     limit:
-      typeof input?.limit === "number"
-        ? Math.floor(input.limit)
-        : input?.limit,
+      typeof input?.limit === "number" ? Math.floor(input.limit) : input?.limit,
   })
   if (!parsed.success) {
     return zodFailure(parsed.error)

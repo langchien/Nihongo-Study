@@ -63,9 +63,9 @@ describe("kanji/schemas — kanjiSrsStateSchema", () => {
       )
     }
 
-    expect(kanjiSrsStateSchema.safeParse({ ...VALID_SRS, ease: 1.3 }).success).toBe(
-      true
-    )
+    expect(
+      kanjiSrsStateSchema.safeParse({ ...VALID_SRS, ease: 1.3 }).success
+    ).toBe(true)
     expect(
       kanjiSrsStateSchema.safeParse({ ...VALID_SRS, ease: Number.NaN }).success
     ).toBe(false)
@@ -167,8 +167,10 @@ describe("kanji/schemas — scopeFilterSchema & loadDeckSchema", () => {
         .success
     ).toBe(true)
     expect(
-      scopeFilterSchema.safeParse({ source: "lessons", lessonIds: ["l-1", "l-2"] })
-        .success
+      scopeFilterSchema.safeParse({
+        source: "lessons",
+        lessonIds: ["l-1", "l-2"],
+      }).success
     ).toBe(true)
     expect(
       scopeFilterSchema.safeParse({
@@ -192,10 +194,14 @@ describe("kanji/schemas — scopeFilterSchema & loadDeckSchema", () => {
       }).success
     ).toBe(true)
 
-    expect(scopeFilterSchema.safeParse({ source: "unknown" }).success).toBe(false)
+    expect(scopeFilterSchema.safeParse({ source: "unknown" }).success).toBe(
+      false
+    )
     expect(
-      scopeFilterSchema.safeParse({ source: "lessons", lessonIds: ["l-1", " "] })
-        .success
+      scopeFilterSchema.safeParse({
+        source: "lessons",
+        lessonIds: ["l-1", " "],
+      }).success
     ).toBe(false)
   })
 
@@ -251,7 +257,8 @@ describe("kanji/schemas — scopeFilterSchema & loadDeckSchema", () => {
 describe("kanji/schemas — recordMistake, learned & session", () => {
   it("recordMistakeSchema kiểm tra chéo itemType với kanjiId/compoundId", () => {
     expect(
-      recordMistakeSchema.safeParse({ itemType: "KANJI", kanjiId: "k-1" }).success
+      recordMistakeSchema.safeParse({ itemType: "KANJI", kanjiId: "k-1" })
+        .success
     ).toBe(true)
     expect(
       recordMistakeSchema.safeParse({ itemType: "COMPOUND", compoundId: "c-1" })
@@ -288,7 +295,8 @@ describe("kanji/schemas — recordMistake, learned & session", () => {
         .success
     ).toBe(true)
     expect(
-      toggleKanjiLearnedSchema.safeParse({ kanjiId: "", isLearned: true }).success
+      toggleKanjiLearnedSchema.safeParse({ kanjiId: "", isLearned: true })
+        .success
     ).toBe(false)
 
     expect(

@@ -725,8 +725,6 @@ describe("adaptGeminiQuizSet", () => {
       rng: makeSeededRng(7),
     })
     expect(adapted).toHaveLength(2)
-    expect(new Set(adapted.map((q) => q.id))).toEqual(
-      new Set(["qq-1", "qq-2"])
-    )
+    expect(new Set(adapted.map((q) => q.id))).toEqual(new Set(["qq-1", "qq-2"]))
   })
 })

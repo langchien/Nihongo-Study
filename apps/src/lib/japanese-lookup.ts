@@ -273,12 +273,10 @@ export async function lookupJapanese(
 
   const wordTranslationPromises = wordEnSummaries.map((enList) =>
     enList.length > 0
-      ? translateText(enList.slice(0, 4).join("; "), "en", "vi").catch(
-          () => ({
-            translated: null,
-            romaji: null,
-          })
-        )
+      ? translateText(enList.slice(0, 4).join("; "), "en", "vi").catch(() => ({
+          translated: null,
+          romaji: null,
+        }))
       : Promise.resolve({ translated: null, romaji: null })
   )
 
@@ -297,7 +295,11 @@ export async function lookupJapanese(
 
   const kanjiTranslationPromises = missingViKanjis.map((ch) => {
     const api = kanjiApiMap.get(ch)!
-    return translateText((api.meanings ?? []).slice(0, 3).join(", "), "en", "vi")
+    return translateText(
+      (api.meanings ?? []).slice(0, 3).join(", "),
+      "en",
+      "vi"
+    )
       .then((res) => [ch, res.translated] as const)
       .catch(() => [ch, null] as const)
   })

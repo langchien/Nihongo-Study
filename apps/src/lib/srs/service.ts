@@ -17,7 +17,13 @@ import {
 
 export type SrsTransactionClient = Pick<
   Prisma.TransactionClient,
-  "card" | "kanji" | "compound" | "srsProgress" | "mistakeBank" | "dailyStats" | "appSettings"
+  | "card"
+  | "kanji"
+  | "compound"
+  | "srsProgress"
+  | "mistakeBank"
+  | "dailyStats"
+  | "appSettings"
 >
 
 export interface RecordSrsReviewInput {
@@ -87,7 +93,9 @@ function rowToSrsState(row: {
     correctCount: row.correctCount,
     incorrectCount: row.incorrectCount,
     dueAt: row.dueAt.toISOString(),
-    lastReviewedAt: row.lastReviewedAt ? row.lastReviewedAt.toISOString() : null,
+    lastReviewedAt: row.lastReviewedAt
+      ? row.lastReviewedAt.toISOString()
+      : null,
   }
 }
 
@@ -101,7 +109,9 @@ function stateToDbFields(state: SrsState) {
     correctCount: state.correctCount,
     incorrectCount: state.incorrectCount,
     dueAt: new Date(state.dueAt),
-    lastReviewedAt: state.lastReviewedAt ? new Date(state.lastReviewedAt) : null,
+    lastReviewedAt: state.lastReviewedAt
+      ? new Date(state.lastReviewedAt)
+      : null,
   }
 }
 

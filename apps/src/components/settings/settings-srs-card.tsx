@@ -104,7 +104,8 @@ export function SettingsSrsCard({
                 }
               />
               <FieldDescription className="text-[11px]">
-                Tổng số lượt ôn Từ vựng + Kanji mỗi ngày hiển thị trên Dashboard.
+                Tổng số lượt ôn Từ vựng + Kanji mỗi ngày hiển thị trên
+                Dashboard.
               </FieldDescription>
             </Field>
 

@@ -104,7 +104,9 @@ export const UpdateAppSettingsSchema = z.object({
 
 export type UpdateAppSettingsInput = z.infer<typeof UpdateAppSettingsSchema>
 
-export function normalizeThemeMode(value: string | null | undefined): ThemeMode {
+export function normalizeThemeMode(
+  value: string | null | undefined
+): ThemeMode {
   return THEME_MODES.includes(value as ThemeMode)
     ? (value as ThemeMode)
     : "system"

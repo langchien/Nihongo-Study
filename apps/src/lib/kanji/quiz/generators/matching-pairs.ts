@@ -145,9 +145,7 @@ export function buildMatchingPairsQuestion(
 
   if (
     rightChoices.length === 4 &&
-    rightChoices.every(
-      (choice, idx) => choice.pairId === leftOrder[idx].pairId
-    )
+    rightChoices.every((choice, idx) => choice.pairId === leftOrder[idx].pairId)
   ) {
     rightChoices = [
       rightChoices[1],

@@ -190,7 +190,8 @@ export function GuideSupplements() {
             <CardContent className="text-muted-foreground flex flex-col gap-2 text-xs leading-relaxed">
               <ol className="flex list-decimal flex-col gap-1.5 pl-4">
                 <li>
-                  Bấm <strong className="text-foreground">Copy Prompt mẫu</strong>{" "}
+                  Bấm{" "}
+                  <strong className="text-foreground">Copy Prompt mẫu</strong>{" "}
                   (Bài học 8–10 chữ Hán hoặc Bộ đề 4 phương án từ Gemini Web).
                 </li>
                 <li>
@@ -269,7 +270,9 @@ export function GuideSupplements() {
 
           <Alert className="border-warning/40 bg-warning-subtle text-warning-foreground">
             <AlertTriangle />
-            <AlertTitle>Cảnh báo vàng (Tự chuẩn hóa — vẫn cho Import)</AlertTitle>
+            <AlertTitle>
+              Cảnh báo vàng (Tự chuẩn hóa — vẫn cho Import)
+            </AlertTitle>
             <AlertDescription className="text-foreground/85">
               <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-xs">
                 <li>
@@ -328,7 +331,9 @@ export function GuideSupplements() {
               <div className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-xl">
                 <Play className="size-4" />
               </div>
-              <CardTitle className="text-base">Trình phát nét KanjiVG</CardTitle>
+              <CardTitle className="text-base">
+                Trình phát nét KanjiVG
+              </CardTitle>
             </div>
             <CardDescription className="text-xs">
               Quan sát thứ tự từng nét vẽ chuẩn vector giúp ghi nhớ cấu trúc chữ
@@ -358,7 +363,9 @@ export function GuideSupplements() {
               <div className="bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-xl">
                 <BookmarkX className="size-4" />
               </div>
-              <CardTitle className="text-base">Sổ tay lỗi sai hợp nhất</CardTitle>
+              <CardTitle className="text-base">
+                Sổ tay lỗi sai hợp nhất
+              </CardTitle>
             </div>
             <CardDescription className="text-xs">
               Gom mọi điểm yếu ở cả hai phân hệ vào một nơi duy nhất để xử lý

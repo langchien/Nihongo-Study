@@ -57,9 +57,7 @@ export function DashboardTopMistakes({
             <div className="bg-destructive/10 text-destructive flex size-8 items-center justify-center rounded-xl [&>svg]:size-4">
               <AlertTriangleIcon />
             </div>
-            <CardTitle className="text-base">
-              Top 5 mục hay sai nhất
-            </CardTitle>
+            <CardTitle className="text-base">Top 5 mục hay sai nhất</CardTitle>
           </div>
           <CardDescription>
             Ưu tiên ôn lại các mục đang mở trong Sổ lỗi sai (Từ vựng, Chữ Hán
@@ -133,7 +131,10 @@ export function DashboardTopMistakes({
                               <span className="font-japanese text-foreground text-base font-semibold">
                                 {item.term}
                               </span>
-                              <Badge variant="secondary" className="text-[10px]">
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px]"
+                              >
                                 Từ vựng
                               </Badge>
                             </div>
@@ -157,10 +158,7 @@ export function DashboardTopMistakes({
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Badge
-                            variant="destructive"
-                            className="tabular-nums"
-                          >
+                          <Badge variant="destructive" className="tabular-nums">
                             Sai {item.wrongCount} lần
                           </Badge>
                         </TableCell>

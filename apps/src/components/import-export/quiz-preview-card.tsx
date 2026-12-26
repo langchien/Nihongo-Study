@@ -48,7 +48,9 @@ export function QuizPreviewCard({
             : ""}
         </CardDescription>
         <CardAction>
-          <Badge variant="outline">{preview.stats.totalQuestions} câu hỏi</Badge>
+          <Badge variant="outline">
+            {preview.stats.totalQuestions} câu hỏi
+          </Badge>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -83,7 +85,7 @@ export function QuizPreviewCard({
                 <TableCell className="max-w-md whitespace-normal">
                   {q.prompt}
                 </TableCell>
-                <TableCell className="max-w-xs whitespace-normal text-muted-foreground">
+                <TableCell className="text-muted-foreground max-w-xs whitespace-normal">
                   {q.hint || "—"}
                 </TableCell>
                 <TableCell>
@@ -92,7 +94,7 @@ export function QuizPreviewCard({
                       {q.targetLabel}
                     </Badge>
                   ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
+                    <span className="text-muted-foreground text-xs">—</span>
                   )}
                 </TableCell>
                 <TableCell className="text-right">
@@ -110,7 +112,7 @@ export function QuizPreviewCard({
         </Table>
       </CardContent>
       <CardFooter className="justify-between border-t">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-muted-foreground text-xs">
           Các câu chưa khớp kho sẽ tự động liên kết Sổ từ sai sau khi chữ hoặc
           từ ghép đó được import.
         </span>

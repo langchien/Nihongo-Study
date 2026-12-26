@@ -356,9 +356,7 @@ export function SettingsClient({ initialSettings }: SettingsClientProps) {
               setDraft((prev) => ({ ...prev, autoPlayAudio }))
             }
             ttsRate={draft.ttsRate}
-            setTtsRate={(ttsRate) =>
-              setDraft((prev) => ({ ...prev, ttsRate }))
-            }
+            setTtsRate={(ttsRate) => setDraft((prev) => ({ ...prev, ttsRate }))}
             ttsVoice={draft.ttsVoice}
             setTtsVoice={(ttsVoice) =>
               setDraft((prev) => ({ ...prev, ttsVoice }))

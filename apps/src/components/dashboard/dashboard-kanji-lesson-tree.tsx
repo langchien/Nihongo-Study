@@ -250,9 +250,7 @@ export function DashboardKanjiLessonTree({
           <div className="bg-muted text-foreground flex size-8 items-center justify-center rounded-xl [&>svg]:size-4">
             <LayersIcon />
           </div>
-          <CardTitle className="text-base">
-            Tiến độ bài học Kanji
-          </CardTitle>
+          <CardTitle className="text-base">Tiến độ bài học Kanji</CardTitle>
         </div>
         <CardDescription>
           Cây thư mục và lộ trình bài học chữ Hán, vào nhanh Học chữ hoặc Trắc

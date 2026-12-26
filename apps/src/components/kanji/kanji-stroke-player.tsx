@@ -75,7 +75,9 @@ function KanjiStrokePlayerInner({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="bg-muted/30 relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border">
-        {status === "loading" && <Skeleton className="size-full rounded-none" />}
+        {status === "loading" && (
+          <Skeleton className="size-full rounded-none" />
+        )}
 
         {status === "error" && (
           <div className="flex flex-col items-center justify-center gap-2 p-4 text-center">

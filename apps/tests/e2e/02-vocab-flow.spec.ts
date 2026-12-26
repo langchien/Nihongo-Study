@@ -23,7 +23,9 @@ test.describe("E2E 02: Luồng Từ vựng (CRUD Bộ thẻ, Thẻ, Flashcard SM
     const setDialog = page.getByRole("dialog")
     await expect(setDialog).toBeVisible()
     await setDialog.locator("#set-name").fill(setName)
-    await setDialog.locator("#set-desc").fill("Bộ thẻ tự động tạo bởi Playwright E2E")
+    await setDialog
+      .locator("#set-desc")
+      .fill("Bộ thẻ tự động tạo bởi Playwright E2E")
     await setDialog.getByRole("button", { name: "Tạo bộ thẻ" }).click()
     await expect(setDialog).toBeHidden({ timeout: 10000 })
 
@@ -76,7 +78,9 @@ test.describe("E2E 02: Luồng Từ vựng (CRUD Bộ thẻ, Thẻ, Flashcard SM
       await page.goto(`/study/${setId}/flashcard`, { waitUntil: "load" })
       await assertNoRouteErrorView(page)
 
-      const flipPrompt = page.getByRole("button", { name: /Lật thẻ|Xem đáp án/i }).first()
+      const flipPrompt = page
+        .getByRole("button", { name: /Lật thẻ|Xem đáp án/i })
+        .first()
       await expect(flipPrompt).toBeVisible({ timeout: 10000 })
       await page.keyboard.press("Space")
 

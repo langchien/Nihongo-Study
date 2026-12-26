@@ -131,7 +131,8 @@ export async function importCSVAction(
       const firstIssue = validation.error.issues[0]
       return {
         success: false,
-        error: firstIssue?.message || "Dữ liệu cấu hình import CSV không hợp lệ.",
+        error:
+          firstIssue?.message || "Dữ liệu cấu hình import CSV không hợp lệ.",
       }
     }
 

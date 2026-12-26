@@ -55,8 +55,9 @@ export function resolveInitialSelection(
   }
   const groups = getGroupsByTab(data, tab)
   let group =
-    (initialGroupId ? groups.find((g) => g.id === initialGroupId) : undefined) ??
-    groups[0]
+    (initialGroupId
+      ? groups.find((g) => g.id === initialGroupId)
+      : undefined) ?? groups[0]
   if (initialKanjiId && data.kanjisById[initialKanjiId]) {
     group = groups.find((g) => g.kanjiIds.includes(initialKanjiId)) ?? group
     return { tab, groupId: group?.id ?? "", kanjiId: initialKanjiId }
@@ -112,7 +113,9 @@ export function resolveEffectiveKanji(
         : sim
     }
   )
-  const compounds = base.compounds.map((cmp) => compoundOverrides[cmp.id] ?? cmp)
+  const compounds = base.compounds.map(
+    (cmp) => compoundOverrides[cmp.id] ?? cmp
+  )
   return {
     ...base,
     ...(ko

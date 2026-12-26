@@ -33,7 +33,9 @@ export interface AnswerRecord {
   mismatchedPairIds?: string[]
 }
 
-export function isQuestionLinkedToDb(question: NormalizedQuizQuestion): boolean {
+export function isQuestionLinkedToDb(
+  question: NormalizedQuizQuestion
+): boolean {
   if (question.targetKanjiId || question.targetCompoundId) return true
   return Boolean(
     question.matchingPairs?.some((p) => p.targetKanjiId || p.targetCompoundId)
@@ -61,7 +63,10 @@ export interface QuizPlayerState {
 export interface QuizPlayerActions {
   handleOptionClick: (option: QuizOption) => void
   handleMatchingComplete: (mismatchedPairIds: string[]) => void
-  syncMatchingItemMistake: (questionId: string, pair: MatchingPairItem) => Promise<void>
+  syncMatchingItemMistake: (
+    questionId: string,
+    pair: MatchingPairItem
+  ) => Promise<void>
   handleNext: () => void
   handleStopEndless: () => void
   handleRetryMissed: () => void
@@ -88,7 +93,8 @@ export const QuizContext = React.createContext<QuizContextValue | null>(null)
 
 export function useQuizPlayer(): QuizContextValue {
   const ctx = React.use(QuizContext)
-  if (!ctx) throw new Error("useQuizPlayer must be used inside <QuizPlayerProvider>.")
+  if (!ctx)
+    throw new Error("useQuizPlayer must be used inside <QuizPlayerProvider>.")
   return ctx
 }
 
@@ -127,10 +133,14 @@ export function QuizPlayerProvider({
   const [activeQuestions, setActiveQuestions] = React.useState(questions)
   const [isRetryRound, setIsRetryRound] = React.useState(false)
   const [currentIndex, setCurrentIndex] = React.useState(0)
-  const [selectedOptionId, setSelectedOptionId] = React.useState<string | null>(null)
+  const [selectedOptionId, setSelectedOptionId] = React.useState<string | null>(
+    null
+  )
   const [matchingCompleted, setMatchingCompleted] = React.useState(false)
   const [hintOpen, setHintOpen] = React.useState(false)
-  const [inspectedOptionIds, setInspectedOptionIds] = React.useState<Set<string>>(() => new Set())
+  const [inspectedOptionIds, setInspectedOptionIds] = React.useState<
+    Set<string>
+  >(() => new Set())
   const [answers, setAnswers] = React.useState<AnswerRecord[]>([])
   const [isFinished, setIsFinished] = React.useState(false)
   const [nextBatchIndex, setNextBatchIndex] = React.useState(1)
@@ -166,12 +176,19 @@ export function QuizPlayerProvider({
   }, [questions])
 
   React.useEffect(() => {
-    if (!isFinished || isRetryRound || answers.length === 0 || sessionSavedRef.current) {
+    if (
+      !isFinished ||
+      isRetryRound ||
+      answers.length === 0 ||
+      sessionSavedRef.current
+    ) {
       return
     }
     sessionSavedRef.current = true
     const startedAt = sessionStartedAtRef.current
-    const duration = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0
+    const duration = startedAt
+      ? Math.max(0, Math.round((Date.now() - startedAt) / 1000))
+      : 0
     const totalCards = answers.length
     const correctCards = answers.filter((item) => item.isCorrect).length
     const incorrectCards = totalCards - correctCards
@@ -199,24 +216,41 @@ export function QuizPlayerProvider({
         sessionSavedRef.current = false
         toast.error("Không thể lưu phiên học Kanji.")
       })
-  }, [isFinished, isRetryRound, answers, sessionMode, lessonId, quizSetId, title])
+  }, [
+    isFinished,
+    isRetryRound,
+    answers,
+    sessionMode,
+    lessonId,
+    quizSetId,
+    title,
+  ])
 
   const isEndlessActive = mode === "endless" && !isRetryRound
   const totalCount = activeQuestions.length
   const currentQuestion = activeQuestions[currentIndex] ?? null
   const isMatchingQuestion = Boolean(
-    currentQuestion?.questionType === "MATCHING_PAIRS" && currentQuestion.matchingPairs?.length
+    currentQuestion?.questionType === "MATCHING_PAIRS" &&
+    currentQuestion.matchingPairs?.length
   )
-  const isReviewed = isMatchingQuestion ? matchingCompleted : selectedOptionId !== null
+  const isReviewed = isMatchingQuestion
+    ? matchingCompleted
+    : selectedOptionId !== null
 
   const recordTargetMistake = React.useCallback(
     async (
       key: string,
-      target: { kanjiId?: string; compoundId?: string; restrictToType?: "KANJI" | "COMPOUND" }
+      target: {
+        kanjiId?: string
+        compoundId?: string
+        restrictToType?: "KANJI" | "COMPOUND"
+      }
     ) => {
       if (isRetryRound || recordedMistakeKeysRef.current.has(key)) return
       const kanjiId =
-        !target.restrictToType || target.restrictToType === "KANJI" ? target.kanjiId : undefined
+        !target.restrictToType || target.restrictToType === "KANJI"
+          ? target.kanjiId
+          : undefined
       const compoundId =
         !target.restrictToType || target.restrictToType === "COMPOUND"
           ? target.compoundId
@@ -226,7 +260,9 @@ export function QuizPlayerProvider({
       recordedMistakeKeysRef.current.add(key)
       try {
         const result = await recordKanjiMistake(
-          kanjiId ? { itemType: "KANJI", kanjiId } : { itemType: "COMPOUND", compoundId }
+          kanjiId
+            ? { itemType: "KANJI", kanjiId }
+            : { itemType: "COMPOUND", compoundId }
         )
         if (!result.ok) {
           recordedMistakeKeysRef.current.delete(key)
@@ -278,7 +314,11 @@ export function QuizPlayerProvider({
         setSelectedOptionId(option.id)
         setAnswers((prev) => [
           ...prev,
-          { question: currentQuestion, selectedOptionId: option.id, isCorrect: option.isCorrect },
+          {
+            question: currentQuestion,
+            selectedOptionId: option.id,
+            isCorrect: option.isCorrect,
+          },
         ])
         if (!option.isCorrect) {
           void recordTargetMistake(currentQuestion.id, {
@@ -336,7 +376,9 @@ export function QuizPlayerProvider({
   ])
 
   const handleRetryMissed = React.useCallback(() => {
-    const missedQuestions = answers.filter((item) => !item.isCorrect).map((item) => item.question)
+    const missedQuestions = answers
+      .filter((item) => !item.isCorrect)
+      .map((item) => item.question)
     if (missedQuestions.length === 0) return
     setActiveQuestions(missedQuestions)
     setIsRetryRound(true)
@@ -373,7 +415,15 @@ export function QuizPlayerProvider({
       handleRetryMissed,
       setHintOpen,
     },
-    meta: { title, subtitle, mode, onRestartNewQuiz, restartNewQuizLabel, onExit, exitLabel },
+    meta: {
+      title,
+      subtitle,
+      mode,
+      onRestartNewQuiz,
+      restartNewQuizLabel,
+      onExit,
+      exitLabel,
+    },
   }
 
   return <QuizContext value={value}>{children}</QuizContext>

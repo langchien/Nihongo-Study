@@ -37,7 +37,11 @@ export function MatchResultCard({
         personalBestSecs={personalBestSecs}
       />
 
-      <MatchResultActions setId={setId} exitHref={exitHref} onRestart={onRestart} />
+      <MatchResultActions
+        setId={setId}
+        exitHref={exitHref}
+        onRestart={onRestart}
+      />
     </div>
   )
 }

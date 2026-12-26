@@ -183,8 +183,7 @@ export function AppSidebar({
       title: "Trắc nghiệm Kanji",
       url: "/kanji/quiz",
       icon: ClipboardCheck,
-      matchActive: (p) =>
-        p === "/kanji/quiz" || p.startsWith("/kanji/quiz/"),
+      matchActive: (p) => p === "/kanji/quiz" || p.startsWith("/kanji/quiz/"),
     },
   ]
 

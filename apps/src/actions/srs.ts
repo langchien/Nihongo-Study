@@ -15,10 +15,7 @@ import {
   type SrsReviewSnapshot,
   type SrsState,
 } from "@/lib/srs"
-import {
-  RecordSrsReviewSchema,
-  SrsReviewSnapshotSchema,
-} from "@/schemas/srs"
+import { RecordSrsReviewSchema, SrsReviewSnapshotSchema } from "@/schemas/srs"
 
 export type RecordSrsReviewActionResult = ActionResult<{
   state: SrsState

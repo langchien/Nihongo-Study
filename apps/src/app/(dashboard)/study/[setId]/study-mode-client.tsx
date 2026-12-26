@@ -64,7 +64,9 @@ export function StudyModeClient({
   })
 
   const hasTargetBanner =
-    targetMode !== "all" || (cardIds && cardIds.length > 0) || Boolean(scopeLabel)
+    targetMode !== "all" ||
+    (cardIds && cardIds.length > 0) ||
+    Boolean(scopeLabel)
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 pb-20">

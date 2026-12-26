@@ -19,7 +19,10 @@ export function DashboardRecentSets({
   totalSets,
 }: DashboardRecentSetsProps) {
   return (
-    <section aria-label="Bộ thẻ Từ vựng gần đây" className="flex flex-col gap-4">
+    <section
+      aria-label="Bộ thẻ Từ vựng gần đây"
+      className="flex flex-col gap-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">

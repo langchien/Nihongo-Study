@@ -65,7 +65,12 @@ export interface SrsState {
 /** Alias tối giản tương thích với FlashcardSrsState của learn-kanji. */
 export type SrsMinimalState = Pick<
   SrsState,
-  "ease" | "intervalDays" | "repetitions" | "lapses" | "dueAt" | "lastReviewedAt"
+  | "ease"
+  | "intervalDays"
+  | "repetitions"
+  | "lapses"
+  | "dueAt"
+  | "lastReviewedAt"
 > &
   Partial<Pick<SrsState, "status" | "correctCount" | "incorrectCount">>
 
@@ -195,7 +200,9 @@ export function scheduleNext(
   const next = computeNext(prev, grade)
   const isCorrect = grade !== "AGAIN"
   const lastReviewedAt = now.toISOString()
-  const dueAt = new Date(now.getTime() + next.intervalDays * DAY_MS).toISOString()
+  const dueAt = new Date(
+    now.getTime() + next.intervalDays * DAY_MS
+  ).toISOString()
 
   return {
     ...next,

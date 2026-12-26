@@ -16,7 +16,12 @@ import { buildRadicalGroup } from "@/lib/kanji/learn/radical-group"
 
 describe("Kanji Learn pure helpers", () => {
   it("extractSvgRootMarkup strips XML declaration and DOCTYPE DTD block from KanjiVG SVG", () => {
-    const svgPath = path.resolve(process.cwd(), "public", "kanjivg", "096fb.svg")
+    const svgPath = path.resolve(
+      process.cwd(),
+      "public",
+      "kanjivg",
+      "096fb.svg"
+    )
     const raw = readFileSync(svgPath, "utf8")
     const stripped = extractSvgRootMarkup(raw)
 

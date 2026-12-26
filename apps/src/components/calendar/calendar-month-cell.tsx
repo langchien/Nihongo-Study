@@ -86,13 +86,13 @@ export function CalendarMonthCell({
           {domain === "all" && (cell.vocabCount > 0 || cell.kanjiCount > 0) && (
             <div className="hidden flex-wrap items-center gap-1 sm:flex">
               {cell.vocabCount > 0 && (
-                <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/12 px-1 py-0.2 text-[9px] font-semibold text-sky-700 tabular-nums dark:text-sky-300">
+                <span className="py-0.2 inline-flex items-center gap-0.5 rounded bg-sky-500/12 px-1 text-[9px] font-semibold text-sky-700 tabular-nums dark:text-sky-300">
                   <span className="size-1.5 rounded-full bg-sky-500" />
                   {cell.vocabCount}
                 </span>
               )}
               {cell.kanjiCount > 0 && (
-                <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/12 px-1 py-0.2 text-[9px] font-semibold text-amber-700 tabular-nums dark:text-amber-300">
+                <span className="py-0.2 inline-flex items-center gap-0.5 rounded bg-amber-500/12 px-1 text-[9px] font-semibold text-amber-700 tabular-nums dark:text-amber-300">
                   <span className="size-1.5 rounded-full bg-amber-500" />
                   {cell.kanjiCount}
                 </span>

@@ -5,12 +5,30 @@ import { getPageTitle } from "@/components/site-header"
 describe("Global Keyboard Helper (lib/keyboard.ts)", () => {
   it("Nhận diện đúng các phần tử nhập liệu để tránh xung đột phím tắt", () => {
     expect(isEditableTarget(null)).toBe(false)
-    expect(isEditableTarget({ tagName: "DIV", isContentEditable: false } as unknown as EventTarget)).toBe(false)
-    expect(isEditableTarget({ tagName: "BUTTON" } as unknown as EventTarget)).toBe(false)
-    expect(isEditableTarget({ tagName: "INPUT" } as unknown as EventTarget)).toBe(true)
-    expect(isEditableTarget({ tagName: "TEXTAREA" } as unknown as EventTarget)).toBe(true)
-    expect(isEditableTarget({ tagName: "SELECT" } as unknown as EventTarget)).toBe(true)
-    expect(isEditableTarget({ tagName: "DIV", isContentEditable: true } as unknown as EventTarget)).toBe(true)
+    expect(
+      isEditableTarget({
+        tagName: "DIV",
+        isContentEditable: false,
+      } as unknown as EventTarget)
+    ).toBe(false)
+    expect(
+      isEditableTarget({ tagName: "BUTTON" } as unknown as EventTarget)
+    ).toBe(false)
+    expect(
+      isEditableTarget({ tagName: "INPUT" } as unknown as EventTarget)
+    ).toBe(true)
+    expect(
+      isEditableTarget({ tagName: "TEXTAREA" } as unknown as EventTarget)
+    ).toBe(true)
+    expect(
+      isEditableTarget({ tagName: "SELECT" } as unknown as EventTarget)
+    ).toBe(true)
+    expect(
+      isEditableTarget({
+        tagName: "DIV",
+        isContentEditable: true,
+      } as unknown as EventTarget)
+    ).toBe(true)
     expect(
       isEditableTarget({
         tagName: "DIV",

@@ -74,8 +74,7 @@ export const recordMistakeSchema = z
         ctx.addIssue({
           code: "custom",
           path: data.kanjiId ? ["compoundId"] : ["kanjiId"],
-          message:
-            "Mục lỗi KANJI phải có đúng kanjiId và không có compoundId.",
+          message: "Mục lỗi KANJI phải có đúng kanjiId và không có compoundId.",
         })
       }
       return

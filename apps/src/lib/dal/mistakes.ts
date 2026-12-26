@@ -161,9 +161,7 @@ export const getUnifiedMistakesPageData = cache(
       )
       const totalAttempts = correctCount + effectiveIncorrect
       const accuracy =
-        totalAttempts > 0
-          ? Math.round((correctCount / totalAttempts) * 100)
-          : 0
+        totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 0
 
       vocabItems.push({
         id: row.id,

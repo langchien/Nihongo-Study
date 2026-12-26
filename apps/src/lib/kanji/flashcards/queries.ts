@@ -42,7 +42,9 @@ function mapRowToSrsState(row: {
     correctCount: row.correctCount,
     incorrectCount: row.incorrectCount,
     dueAt: row.dueAt.toISOString(),
-    lastReviewedAt: row.lastReviewedAt ? row.lastReviewedAt.toISOString() : null,
+    lastReviewedAt: row.lastReviewedAt
+      ? row.lastReviewedAt.toISOString()
+      : null,
   }
 }
 

@@ -224,11 +224,7 @@ export function DashboardKpiGrid({
       <DashboardKpiCard
         title="Sổ lỗi sai đang mở"
         icon={
-          mistakes.activeTotal > 0 ? (
-            <AlertTriangleIcon />
-          ) : (
-            <BookOpenIcon />
-          )
+          mistakes.activeTotal > 0 ? <AlertTriangleIcon /> : <BookOpenIcon />
         }
         iconClassName={
           mistakes.activeTotal > 0

@@ -60,10 +60,9 @@ export function assertNoRuntimeErrors(
   tracker: RuntimeErrorTracker,
   contextLabel: string
 ) {
-  expect(
-    tracker.pageErrors,
-    `Phát hiện pageerror tại ${contextLabel}`
-  ).toEqual([])
+  expect(tracker.pageErrors, `Phát hiện pageerror tại ${contextLabel}`).toEqual(
+    []
+  )
   expect(
     tracker.consoleErrors,
     `Phát hiện console.error tại ${contextLabel}`

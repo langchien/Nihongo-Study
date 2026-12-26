@@ -142,14 +142,14 @@ export function useCommandPalette({
 
   const hasDbResults = Boolean(
     results &&
-      (results.kanjis.length > 0 ||
-        results.compounds.length > 0 ||
-        results.lessons.length > 0 ||
-        results.sets.length > 0 ||
-        results.cards.length > 0 ||
-        results.folders.length > 0 ||
-        results.lessonFolders.length > 0 ||
-        results.tags.length > 0)
+    (results.kanjis.length > 0 ||
+      results.compounds.length > 0 ||
+      results.lessons.length > 0 ||
+      results.sets.length > 0 ||
+      results.cards.length > 0 ||
+      results.folders.length > 0 ||
+      results.lessonFolders.length > 0 ||
+      results.tags.length > 0)
   )
 
   const hasAnyResults = hasDbResults || matchedNavItems.length > 0

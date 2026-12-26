@@ -122,8 +122,13 @@ export async function answerCardAction(
       }
     }
 
-    const { sessionId, cardId, isCorrect, grade: explicitGrade, timeTaken } =
-      validation.data
+    const {
+      sessionId,
+      cardId,
+      isCorrect,
+      grade: explicitGrade,
+      timeTaken,
+    } = validation.data
     const grade: SrsGrade = explicitGrade ?? (isCorrect ? "GOOD" : "AGAIN")
     const effectiveCorrect = grade !== "AGAIN"
 
@@ -337,7 +342,9 @@ export async function startReviewMistakesAction(input: {
       data: {
         domain: "VOCAB",
         studySetId: studySetId || null,
-        scopeLabel: studySetId ? "Lỗi sai trong bộ thẻ" : "Tất cả lỗi sai từ vựng",
+        scopeLabel: studySetId
+          ? "Lỗi sai trong bộ thẻ"
+          : "Tất cả lỗi sai từ vựng",
         mode,
         startedAt: new Date(),
         totalCards: cards.length,

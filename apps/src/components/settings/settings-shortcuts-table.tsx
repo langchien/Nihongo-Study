@@ -66,9 +66,15 @@ export const APP_SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: "Học tập & Trắc nghiệm (Learn / Write / Quiz)",
     icon: GraduationCap,
     items: [
-      { action: "Xác nhận đáp án / Chuyển sang câu tiếp theo", keys: ["Enter"] },
+      {
+        action: "Xác nhận đáp án / Chuyển sang câu tiếp theo",
+        keys: ["Enter"],
+      },
       { action: "Hiện gợi ý (Hint · không trừ điểm)", keys: ["H"] },
-      { action: "Chọn nhanh phương án trắc nghiệm 1 – 4", keys: ["1", "2", "3", "4"] },
+      {
+        action: "Chọn nhanh phương án trắc nghiệm 1 – 4",
+        keys: ["1", "2", "3", "4"],
+      },
     ],
   },
 ]

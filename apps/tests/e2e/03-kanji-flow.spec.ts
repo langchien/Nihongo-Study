@@ -24,10 +24,13 @@ test.describe("E2E 03: Luồng Kanji Hán Việt (Import N5-01 -> /kanji -> /kan
       page.getByRole("button", { name: /Xác nhận Import/i }).first()
     ).toBeEnabled({ timeout: 15000 })
 
-    await page.getByRole("button", { name: /Xác nhận Import/i }).first().click()
-    await expect(
-      page.getByText(/Import thành công bài/i).first()
-    ).toBeVisible({ timeout: 20000 })
+    await page
+      .getByRole("button", { name: /Xác nhận Import/i })
+      .first()
+      .click()
+    await expect(page.getByText(/Import thành công bài/i).first()).toBeVisible({
+      timeout: 20000,
+    })
 
     // 2. Mở /kanji và kiểm tra 3 tab + nét viết KanjiVG
     await page.goto("/kanji", { waitUntil: "load" })

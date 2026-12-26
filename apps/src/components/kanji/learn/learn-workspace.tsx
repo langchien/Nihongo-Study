@@ -57,16 +57,32 @@ export function LearnWorkspace({
 }: LearnWorkspaceProps) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
-  const [pendingAction, setPendingAction] = React.useState<"single" | "bulk" | null>(null)
-  const initial = resolveInitialSelection(data, initialTab, initialGroupId, initialKanjiId)
+  const [pendingAction, setPendingAction] = React.useState<
+    "single" | "bulk" | null
+  >(null)
+  const initial = resolveInitialSelection(
+    data,
+    initialTab,
+    initialGroupId,
+    initialKanjiId
+  )
   const [activeTab, setActiveTab] = React.useState<LearnTabKey>(initial.tab)
-  const [selectedGroupByTab, setSelectedGroupByTab] = React.useState<Record<LearnTabKey, string>>({
-    lesson: initial.tab === "lesson" ? initial.groupId : (data.lessons[0]?.id ?? ""),
-    radical: initial.tab === "radical" ? initial.groupId : (data.radicals[0]?.id ?? ""),
-    topic: initial.tab === "topic" ? initial.groupId : (data.topics[0]?.id ?? ""),
+  const [selectedGroupByTab, setSelectedGroupByTab] = React.useState<
+    Record<LearnTabKey, string>
+  >({
+    lesson:
+      initial.tab === "lesson" ? initial.groupId : (data.lessons[0]?.id ?? ""),
+    radical:
+      initial.tab === "radical"
+        ? initial.groupId
+        : (data.radicals[0]?.id ?? ""),
+    topic:
+      initial.tab === "topic" ? initial.groupId : (data.topics[0]?.id ?? ""),
   })
   const [selectedKanjiId, setSelectedKanjiId] = React.useState(initial.kanjiId)
-  const [learnedOverrides, setLearnedOverrides] = React.useState<Record<string, boolean>>({})
+  const [learnedOverrides, setLearnedOverrides] = React.useState<
+    Record<string, boolean>
+  >({})
   const [kanjiOverrides, setKanjiOverrides] = React.useState<
     Record<string, UpdatedKanjiInlineData>
   >({})
@@ -86,15 +102,23 @@ export function LearnWorkspace({
   const isSearchStale = searchQuery !== deferredQuery
 
   const getEffectiveKanji = React.useCallback(
-    (id: string) => resolveEffectiveKanji(id, data.kanjisById, kanjiOverrides, compoundOverrides),
+    (id: string) =>
+      resolveEffectiveKanji(
+        id,
+        data.kanjisById,
+        kanjiOverrides,
+        compoundOverrides
+      ),
     [data.kanjisById, kanjiOverrides, compoundOverrides]
   )
   const isKanjiLearned = React.useCallback(
-    (id: string) => learnedOverrides[id] ?? data.kanjisById[id]?.isLearned ?? false,
+    (id: string) =>
+      learnedOverrides[id] ?? data.kanjisById[id]?.isLearned ?? false,
     [learnedOverrides, data.kanjisById]
   )
   const getGroupLearnedCount = React.useCallback(
-    (ids: string[]) => ids.reduce((acc, id) => acc + (isKanjiLearned(id) ? 1 : 0), 0),
+    (ids: string[]) =>
+      ids.reduce((acc, id) => acc + (isKanjiLearned(id) ? 1 : 0), 0),
     [isKanjiLearned]
   )
   const totalLearnedCount = React.useMemo(
@@ -104,8 +128,13 @@ export function LearnWorkspace({
 
   const activeGroups = getGroupsByTab(data, activeTab)
   const activeGroup =
-    activeGroups.find((g) => g.id === selectedGroupByTab[activeTab]) ?? activeGroups[0] ?? null
-  const activeKanjiIds = React.useMemo(() => activeGroup?.kanjiIds ?? [], [activeGroup])
+    activeGroups.find((g) => g.id === selectedGroupByTab[activeTab]) ??
+    activeGroups[0] ??
+    null
+  const activeKanjiIds = React.useMemo(
+    () => activeGroup?.kanjiIds ?? [],
+    [activeGroup]
+  )
   const searchableKanjis = React.useMemo(
     () =>
       Object.values(data.kanjisById).map((k) => {
@@ -138,12 +167,20 @@ export function LearnWorkspace({
     ? selectedKanjiId
     : selectedKanjiId &&
         data.kanjisById[selectedKanjiId] &&
-        findGroupForKanji(data, activeTab, activeGroup, selectedKanjiId) === null
+        findGroupForKanji(data, activeTab, activeGroup, selectedKanjiId) ===
+          null
       ? selectedKanjiId
       : (activeKanjiIds[0] ?? "")
-  const selectedKanji = resolvedKanjiId ? getEffectiveKanji(resolvedKanjiId) : undefined
-  const isSelectedKanjiLearned = selectedKanji ? isKanjiLearned(selectedKanji.id) : false
-  const bulkLearnedState = getBulkLearnedActionState(activeKanjiIds, isKanjiLearned)
+  const selectedKanji = resolvedKanjiId
+    ? getEffectiveKanji(resolvedKanjiId)
+    : undefined
+  const isSelectedKanjiLearned = selectedKanji
+    ? isKanjiLearned(selectedKanji.id)
+    : false
+  const bulkLearnedState = getBulkLearnedActionState(
+    activeKanjiIds,
+    isKanjiLearned
+  )
   const activeGroupLabel = getGroupLabel(activeGroup, activeTab)
   const activeLearnedCount = getGroupLearnedCount(displayedKanjiIds)
   const quizHref = activeGroup
@@ -153,17 +190,28 @@ export function LearnWorkspace({
     ? `/kanji/print?tab=${activeTab}&group=${encodeURIComponent(activeGroup.id)}`
     : "/kanji/print"
 
-  const selectGroupAndKanji = (tab: LearnTabKey, group: LearnGroup, preferredKanjiId?: string) => {
+  const selectGroupAndKanji = (
+    tab: LearnTabKey,
+    group: LearnGroup,
+    preferredKanjiId?: string
+  ) => {
     setActiveTab(tab)
     setSelectedGroupByTab((prev) => ({ ...prev, [tab]: group.id }))
     setSelectedKanjiId(
       preferredKanjiId ??
-        (group.kanjiIds.includes(resolvedKanjiId) ? resolvedKanjiId : (group.kanjiIds[0] ?? ""))
+        (group.kanjiIds.includes(resolvedKanjiId)
+          ? resolvedKanjiId
+          : (group.kanjiIds[0] ?? ""))
     )
   }
 
   const handleTabChange = (nextTabValue: unknown) => {
-    if (nextTabValue !== "lesson" && nextTabValue !== "radical" && nextTabValue !== "topic") return
+    if (
+      nextTabValue !== "lesson" &&
+      nextTabValue !== "radical" &&
+      nextTabValue !== "topic"
+    )
+      return
     const nextGroups = getGroupsByTab(data, nextTabValue)
     if (nextGroups.length === 0) return setActiveTab(nextTabValue)
     const target =
@@ -218,7 +266,9 @@ export function LearnWorkspace({
     options: { groupLabel: string; isUndo?: boolean }
   ) => {
     if (targetIds.length === 0) return
-    const snapshot = Object.fromEntries(targetIds.map((id) => [id, learnedOverrides[id]]))
+    const snapshot = Object.fromEntries(
+      targetIds.map((id) => [id, learnedOverrides[id]])
+    )
     setLearnedOverrides((prev) => ({
       ...prev,
       ...Object.fromEntries(targetIds.map((id) => [id, targetLearned])),
@@ -236,7 +286,9 @@ export function LearnWorkspace({
             }
             return next
           })
-          return void toast.error(result.error ?? "Cập nhật hàng loạt thất bại.")
+          return void toast.error(
+            result.error ?? "Cập nhật hàng loạt thất bại."
+          )
         }
         router.refresh()
         if (options.isUndo)
@@ -264,16 +316,23 @@ export function LearnWorkspace({
 
   const handleToggleGroupLearned = () => {
     if (bulkLearnedState.changedKanjiIds.length > 0) {
-      applyBulkLearnedUpdate(bulkLearnedState.changedKanjiIds, bulkLearnedState.nextLearned, {
-        groupLabel: activeGroupLabel,
-      })
+      applyBulkLearnedUpdate(
+        bulkLearnedState.changedKanjiIds,
+        bulkLearnedState.nextLearned,
+        {
+          groupLabel: activeGroupLabel,
+        }
+      )
     }
   }
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
       <Card className="lg:sticky lg:top-20">
-        <LearnProgressHeader totalLearnedCount={totalLearnedCount} totalKanjis={data.totalKanjis} />
+        <LearnProgressHeader
+          totalLearnedCount={totalLearnedCount}
+          totalKanjis={data.totalKanjis}
+        />
         <CardContent className="flex flex-col gap-4">
           <LearnGroupSidebar
             activeTab={activeTab}
@@ -316,7 +375,9 @@ export function LearnWorkspace({
         selectedKanji={selectedKanji}
         isSelectedKanjiLearned={isSelectedKanjiLearned}
         activeTab={activeTab}
-        hasActiveGroupWithKanjis={Boolean(activeGroup && activeKanjiIds.length > 0)}
+        hasActiveGroupWithKanjis={Boolean(
+          activeGroup && activeKanjiIds.length > 0
+        )}
         quizHref={quizHref}
         printHref={printHref}
         isPending={isPending}
@@ -328,7 +389,11 @@ export function LearnWorkspace({
         }}
         onJumpToKanji={handleJumpToKanji}
         onEditCompound={(compound) =>
-          setCompoundEditState((prev) => ({ compound, open: true, session: prev.session + 1 }))
+          setCompoundEditState((prev) => ({
+            compound,
+            open: true,
+            session: prev.session + 1,
+          }))
         }
       />
       <HanVietRecallDialog
@@ -344,7 +409,9 @@ export function LearnWorkspace({
           kanji={selectedKanji}
           open={isKanjiEditOpen}
           onOpenChange={setIsKanjiEditOpen}
-          onSaved={(updated) => setKanjiOverrides((prev) => ({ ...prev, [updated.id]: updated }))}
+          onSaved={(updated) =>
+            setKanjiOverrides((prev) => ({ ...prev, [updated.id]: updated }))
+          }
         />
       )}
       {compoundEditState.compound && (
@@ -352,7 +419,9 @@ export function LearnWorkspace({
           key={`compound-edit-${compoundEditState.compound.id}-${compoundEditState.session}`}
           compound={compoundEditState.compound}
           open={compoundEditState.open}
-          onOpenChange={(nextOpen) => setCompoundEditState((prev) => ({ ...prev, open: nextOpen }))}
+          onOpenChange={(nextOpen) =>
+            setCompoundEditState((prev) => ({ ...prev, open: nextOpen }))
+          }
           onSaved={(updated) =>
             setCompoundOverrides((prev) => ({ ...prev, [updated.id]: updated }))
           }

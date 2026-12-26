@@ -2,11 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import {
-  BookOpenIcon,
-  ClockIcon,
-  LanguagesIcon,
-} from "lucide-react"
+import { BookOpenIcon, ClockIcon, LanguagesIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import type { DashboardRecentSession } from "@/lib/dal/dashboard"
 import { APP_TIMEZONE } from "@/lib/srs/streak"

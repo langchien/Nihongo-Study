@@ -200,7 +200,10 @@ export function useScopeSelection<TSource extends ScopeSource>({
   const selectedRadical = workspace.radicals.find((r) => r.id === radicalId)
   const selectedTopic = workspace.topics.find((t) => t.id === topicId)
 
-  const setSource = React.useCallback((next: TSource) => setSourceState(next), [])
+  const setSource = React.useCallback(
+    (next: TSource) => setSourceState(next),
+    []
+  )
   const toggleLessonId = React.useCallback(
     (targetId: string, checked: boolean) => {
       setLessonIds((prev) =>

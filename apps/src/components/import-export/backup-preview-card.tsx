@@ -300,18 +300,16 @@ export function BackupReplaceConfirmDialog({
           </AlertDialogTitle>
           <AlertDialogDescription>
             Thao tác này sẽ <strong>xóa sạch toàn bộ dữ liệu hiện tại</strong>{" "}
-            gồm{" "}
-            <strong>{formatBackupCount(counts.studySets)}</strong> bộ thẻ (
+            gồm <strong>{formatBackupCount(counts.studySets)}</strong> bộ thẻ (
             <strong>{formatBackupCount(counts.cards)}</strong> thẻ từ vựng),{" "}
             <strong>{formatBackupCount(counts.lessons)}</strong> bài học Kanji (
             <strong>{formatBackupCount(counts.kanjis)}</strong> chữ Hán,{" "}
             <strong>{formatBackupCount(counts.learnedKanjis)}</strong> đã học),{" "}
-            <strong>{formatBackupCount(counts.srsProgress)}</strong> bản ghi SRS,{" "}
-            <strong>{formatBackupCount(counts.mistakeBank)}</strong> mục Sổ lỗi
-            sai, <strong>{formatBackupCount(counts.quizSets)}</strong> bộ đề
-            Gemini và{" "}
-            <strong>{formatBackupCount(counts.studySessions)}</strong> phiên học,
-            sau đó thay thế hoàn toàn bằng file{" "}
+            <strong>{formatBackupCount(counts.srsProgress)}</strong> bản ghi
+            SRS, <strong>{formatBackupCount(counts.mistakeBank)}</strong> mục Sổ
+            lỗi sai, <strong>{formatBackupCount(counts.quizSets)}</strong> bộ đề
+            Gemini và <strong>{formatBackupCount(counts.studySessions)}</strong>{" "}
+            phiên học, sau đó thay thế hoàn toàn bằng file{" "}
             <strong>{formatLabel ?? "sao lưu"}</strong>.
             {isLegacy && (
               <>

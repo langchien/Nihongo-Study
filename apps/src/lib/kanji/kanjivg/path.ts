@@ -14,7 +14,9 @@ export function getKanjiCodePointHex(char: string): string {
 
   const codePoint = codePoints[0].codePointAt(0)
   if (codePoint === undefined) {
-    throw new Error(`Unable to determine code point for ${JSON.stringify(char)}`)
+    throw new Error(
+      `Unable to determine code point for ${JSON.stringify(char)}`
+    )
   }
 
   return codePoint.toString(16).toLowerCase().padStart(5, "0")

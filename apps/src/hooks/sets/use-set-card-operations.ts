@@ -213,10 +213,7 @@ export function useSetCardOperations({ cards }: UseSetCardOperationsProps) {
       if (filterWordType !== "All" && c.wordType !== filterWordType) {
         return false
       }
-      if (
-        filterTagId !== "All" &&
-        !c.tags.some((t) => t.id === filterTagId)
-      ) {
+      if (filterTagId !== "All" && !c.tags.some((t) => t.id === filterTagId)) {
         return false
       }
       if (filterStatus !== "All") {

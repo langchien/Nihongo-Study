@@ -1,6 +1,6 @@
 # Tài liệu tham khảo tạm thời từ 2 dự án gốc (không commit)
 .ref-docs/
-
+.agents/
 # Dependencies
 node_modules/
 .pnpm-store/

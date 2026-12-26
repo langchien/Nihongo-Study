@@ -35,7 +35,9 @@ function mapProgressToSrsState(
     correctCount: srs.correctCount,
     incorrectCount: srs.incorrectCount,
     dueAt: srs.dueAt.toISOString(),
-    lastReviewedAt: srs.lastReviewedAt ? srs.lastReviewedAt.toISOString() : null,
+    lastReviewedAt: srs.lastReviewedAt
+      ? srs.lastReviewedAt.toISOString()
+      : null,
   }
 }
 

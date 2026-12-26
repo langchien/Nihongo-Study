@@ -71,4 +71,3 @@ export function TagDetailHeader({ tag, cardCount }: TagDetailHeaderProps) {
     </div>
   )
 }
-

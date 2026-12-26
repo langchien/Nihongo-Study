@@ -128,14 +128,18 @@ export function StatsClient({
       if (
         domain === "VOCAB" &&
         selectedModeFilter !== "all" &&
-        !VOCAB_MODES.includes(selectedModeFilter as (typeof VOCAB_MODES)[number])
+        !VOCAB_MODES.includes(
+          selectedModeFilter as (typeof VOCAB_MODES)[number]
+        )
       ) {
         nextMode = "all"
         setSelectedModeFilter("all")
       } else if (
         domain === "KANJI" &&
         selectedModeFilter !== "all" &&
-        !KANJI_MODES.includes(selectedModeFilter as (typeof KANJI_MODES)[number])
+        !KANJI_MODES.includes(
+          selectedModeFilter as (typeof KANJI_MODES)[number]
+        )
       ) {
         nextMode = "all"
         setSelectedModeFilter("all")
@@ -206,8 +210,8 @@ export function StatsClient({
             <span>Thống kê & Báo cáo học tập</span>
           </h1>
           <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
-            Theo dõi hiệu suất học Từ vựng & Kanji Hán Việt, chuỗi ngày liên
-            tục và phân tích tiến độ SM-2.
+            Theo dõi hiệu suất học Từ vựng & Kanji Hán Việt, chuỗi ngày liên tục
+            và phân tích tiến độ SM-2.
           </p>
         </div>
 

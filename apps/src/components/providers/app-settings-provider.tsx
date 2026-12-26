@@ -59,9 +59,7 @@ export function AppSettingsProvider({
     [settings, updateLocalSettings]
   )
 
-  return (
-    <AppSettingsContext value={value}>{children}</AppSettingsContext>
-  )
+  return <AppSettingsContext value={value}>{children}</AppSettingsContext>
 }
 
 export function useAppSettings(): AppSettingsContextValue {

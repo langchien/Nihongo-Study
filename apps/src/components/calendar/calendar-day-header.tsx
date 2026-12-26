@@ -29,10 +29,7 @@ export function CalendarDayHeader({
       </div>
 
       {isToday ? (
-        <Badge
-          variant="success"
-          className="shrink-0 text-[10px] font-bold"
-        >
+        <Badge variant="success" className="shrink-0 text-[10px] font-bold">
           Hôm nay
         </Badge>
       ) : isPast ? (
@@ -43,10 +40,7 @@ export function CalendarDayHeader({
           Đã qua
         </Badge>
       ) : (
-        <Badge
-          variant="outline"
-          className="shrink-0 text-[10px] font-semibold"
-        >
+        <Badge variant="outline" className="shrink-0 text-[10px] font-semibold">
           Dự kiến
         </Badge>
       )}

@@ -1,10 +1,6 @@
 export type VocabTargetMode = "all" | "due" | "mistakes"
 export type VocabStatusFilter =
-  | "All"
-  | "New"
-  | "Learning"
-  | "Review"
-  | "Mastered"
+  "All" | "New" | "Learning" | "Review" | "Mastered"
 
 export interface ParsedStudySessionParams {
   targetMode: VocabTargetMode

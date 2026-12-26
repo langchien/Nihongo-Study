@@ -77,16 +77,16 @@ export function LocalVocabCardsSection({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span
-                    className="text-foreground text-sm font-bold"
-                    lang="ja"
-                  >
+                  <span className="text-foreground text-sm font-bold" lang="ja">
                     {card.term}
                   </span>
                   {showJapaneseReadings &&
                     card.reading &&
                     card.reading !== card.term && (
-                      <span className="text-primary text-xs font-medium" lang="ja">
+                      <span
+                        className="text-primary text-xs font-medium"
+                        lang="ja"
+                      >
                         {card.reading}
                       </span>
                     )}

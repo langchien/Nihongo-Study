@@ -66,7 +66,11 @@ export function getPageTitle(pathname: string): {
   if (pathname.startsWith("/tags")) {
     return { parent: "Từ vựng", title: "Nhãn phân loại" }
   }
-  if (pathname === "/mistakes" || pathname.startsWith("/mistakes/") || pathname === "/study/mistakes") {
+  if (
+    pathname === "/mistakes" ||
+    pathname.startsWith("/mistakes/") ||
+    pathname === "/study/mistakes"
+  ) {
     return { parent: "Tổng quan", title: "Sổ tay lỗi sai" }
   }
   if (pathname.startsWith("/study")) {

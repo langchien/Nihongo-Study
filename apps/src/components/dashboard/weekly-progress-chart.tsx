@@ -69,9 +69,7 @@ export function WeeklyProgressChart({ data }: WeeklyProgressChartProps) {
           <div className="bg-primary/12 text-primary flex size-8 items-center justify-center rounded-xl [&>svg]:size-4">
             <BarChart3Icon />
           </div>
-          <CardTitle className="text-base">
-            Hoạt động 7 ngày gần nhất
-          </CardTitle>
+          <CardTitle className="text-base">Hoạt động 7 ngày gần nhất</CardTitle>
         </div>
         <CardDescription>
           Số lượt ôn tập mỗi ngày tách riêng Từ vựng &amp; Kanji (giờ Việt Nam)
@@ -140,8 +138,7 @@ export function WeeklyProgressChart({ data }: WeeklyProgressChartProps) {
                   <ChartTooltipContent
                     labelFormatter={(_label, payload) => {
                       const item = payload?.[0]?.payload as
-                        | DashboardWeeklyPoint
-                        | undefined
+                        DashboardWeeklyPoint | undefined
                       if (!item) return ""
                       return `${item.dayName} · ${item.shortDate} (${item.totalStudied} lượt)`
                     }}

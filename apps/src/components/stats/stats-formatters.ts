@@ -116,7 +116,10 @@ export function formatDurationFromSeconds(
   rawSeconds: number,
   options?: { detailed?: boolean; zeroAsSeconds?: boolean }
 ): string {
-  const safeSeconds = Math.max(0, Math.round(Number.isFinite(rawSeconds) ? rawSeconds : 0))
+  const safeSeconds = Math.max(
+    0,
+    Math.round(Number.isFinite(rawSeconds) ? rawSeconds : 0)
+  )
   if (safeSeconds === 0) {
     return options?.zeroAsSeconds ? "0 giây" : "0 phút"
   }

@@ -123,7 +123,10 @@ export function KanjiTranslatorFab() {
     const selectedText = typeof detail?.text === "string" ? detail.text : ""
     const normalizedSelection = normalizeJapaneseLookupQuery(selectedText)
 
-    if (open && (!normalizedSelection || normalizedSelection === submittedQuery)) {
+    if (
+      open &&
+      (!normalizedSelection || normalizedSelection === submittedQuery)
+    ) {
       setOpen(false)
     } else {
       openWithSelection(selectedText)

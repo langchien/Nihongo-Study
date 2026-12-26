@@ -40,9 +40,9 @@ describe("study-matcher (so khớp đáp án thông minh)", () => {
   })
 
   it("tách đúng biến thể tiếng Nhật (Kanji/Kana trong ngoặc, khoảng trắng, tiền tố ~/-/ー)", () => {
-    expect(extractAcceptedJapaneseAnswers("せんせい（先生）", "せんせい")).toEqual(
-      expect.arrayContaining(["せんせい先生", "せんせい", "先生"])
-    )
+    expect(
+      extractAcceptedJapaneseAnswers("せんせい（先生）", "せんせい")
+    ).toEqual(expect.arrayContaining(["せんせい先生", "せんせい", "先生"]))
     expect(extractAcceptedJapaneseAnswers("～くん ～君", null)).toEqual(
       expect.arrayContaining(["〜くん〜君", "〜くん", "〜君", "くん", "君"])
     )

@@ -378,7 +378,9 @@ async function main() {
         hasError = true
         console.error(`\n[LỖI VALIDATE] ${fileName}:`)
         for (const issue of parsed.error.issues) {
-          console.error(`  - ${issue.path.join(".") || "<root>"}: ${issue.message}`)
+          console.error(
+            `  - ${issue.path.join(".") || "<root>"}: ${issue.message}`
+          )
         }
         continue
       }

@@ -70,8 +70,9 @@ export const getDueCards = cache(
     })
 
     const formattedDue = dueSrsRows
-      .filter((item): item is typeof item & { card: NonNullable<typeof item.card> } =>
-        Boolean(item.card)
+      .filter(
+        (item): item is typeof item & { card: NonNullable<typeof item.card> } =>
+          Boolean(item.card)
       )
       .map((item) => ({
         ...item.card,

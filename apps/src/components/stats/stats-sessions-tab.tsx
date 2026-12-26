@@ -66,10 +66,8 @@ function StatsSessionsHeader({
     return meta ? `${meta.icon} ${meta.label}` : selectedMode
   }, [selectedMode])
 
-  const showVocabGroup =
-    selectedDomain === "ALL" || selectedDomain === "VOCAB"
-  const showKanjiGroup =
-    selectedDomain === "ALL" || selectedDomain === "KANJI"
+  const showVocabGroup = selectedDomain === "ALL" || selectedDomain === "VOCAB"
+  const showKanjiGroup = selectedDomain === "ALL" || selectedDomain === "KANJI"
 
   return (
     <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">

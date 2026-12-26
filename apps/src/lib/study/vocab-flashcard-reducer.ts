@@ -1,8 +1,4 @@
-import {
-  previewIntervals,
-  scheduleNext,
-  type SrsGrade,
-} from "@/lib/srs/sm2"
+import { previewIntervals, scheduleNext, type SrsGrade } from "@/lib/srs/sm2"
 import type { FlashcardItem } from "@/types/flashcard"
 
 export const VOCAB_GRADE_ORDER: readonly SrsGrade[] = [
@@ -101,7 +97,9 @@ export type VocabFlashcardQueueAction =
   | { type: "RETRY_FORGOTTEN" }
   | { type: "SET_REQUEUE_HARD"; enabled: boolean }
 
-export function buildVocabInitialQueue(cards: FlashcardItem[]): VocabQueueSlot[] {
+export function buildVocabInitialQueue(
+  cards: FlashcardItem[]
+): VocabQueueSlot[] {
   return cards.map((card, index) => ({
     slotId: index + 1,
     card,
